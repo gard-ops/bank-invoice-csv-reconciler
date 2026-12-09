@@ -1,0 +1,5 @@
+date;description;reference;amount;currency
+03/03/2026;Synthetic monthly payment;INV-MAR-001;250,00;EUR
+05/03/2026;Synthetic partial payment;INV-MAR-002;40,00;EUR
+06/03/2026;Synthetic repeated reference;INV-MAR-003;75,00;EUR
+07/03/2026;Synthetic repeated payment;INV-MAR-003;75,00;EUR

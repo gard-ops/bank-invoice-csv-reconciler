@@ -1,0 +1,13 @@
+date;description;reference;amount;currency
+03/02/2026;"ACME LDA; invoice settlement";INV-2026-001;1.250,00;EUR
+09/02/2026;Transfer from Braga Retail;INV-2026-002;300,00;EUR
+11/02/2026;Transfer from Braga Retail (resent);INV-2026-002;300,00;EUR
+12/02/2026;"Transfer for ""INV-2026-003""";INV-2026-003;450,00;EUR
+14/02/2026;Deposit at branch counter;;780,00;EUR
+18/02/2026;Account maintenance fee;FEES-02;-12,50;EUR
+20/02/2026;Settlement received in part;INV-2026-005;2.100,00;EUR
+22/02/2026;Transfer;INV-2026-006;1.234,567;EUR
+30/02/2026;Transfer;INV-2026-007;99,00;EUR
+26/02/2026;Transfer;INV-2026-009;500,00;EUR
+27/02/2026;"Unidentified credit - see note
+second line";INV-2026-099;88,00;EUR

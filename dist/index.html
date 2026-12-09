@@ -1,0 +1,2827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'">
+<title>Bank to invoice CSV workpaper</title>
+<style>
+/* csv-workpaper — own styles only. No fonts, images or imports from anywhere. */
+
+:root {
+  --ink: #1b1f24;
+  --ink-soft: #4a525c;
+  --line: #d3d8de;
+  --line-soft: #e8ebef;
+  --paper: #ffffff;
+  --paper-alt: #f5f7f9;
+  --accent: #1f5f4f;
+  --accent-ink: #ffffff;
+  --matched: #1f6b3a;
+  --review: #7a4b00;
+  --unmatched: #4a525c;
+  --held: #6b3f8f;
+  --invalid: #8f1f1f;
+}
+
+* , *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper-alt);
+  color: var(--ink);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--paper);
+  padding: 0.5rem 1rem;
+  z-index: 10;
+}
+.skip-link:focus { left: 0.5rem; top: 0.5rem; }
+
+.masthead {
+  background: var(--ink);
+  color: #f4f6f8;
+  padding: 1.5rem 0 1.25rem;
+}
+.masthead h1 {
+  margin: 0 0 0.35rem;
+  font-size: clamp(1.4rem, 4vw, 1.9rem);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.masthead .lead { margin: 0 0 0.75rem; max-width: 70ch; color: #dde2e8; }
+.masthead .disclosure { margin: 0; max-width: 78ch; color: #b9c2cc; font-size: 0.9rem; }
+.masthead strong { color: #ffffff; }
+
+main { padding: 1.25rem 1rem 0; }
+
+.panel {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1rem 1.1rem 1.1rem;
+  margin-bottom: 1rem;
+}
+
+h2 {
+  font-size: 1.12rem;
+  margin: 0 0 0.6rem;
+  line-height: 1.3;
+}
+
+.step {
+  display: inline-block;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  text-align: center;
+  font-size: 0.9rem;
+  line-height: 1.6rem;
+}
+
+.hint {
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  margin: 0.35rem 0 0.7rem;
+  max-width: 78ch;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 1rem;
+}
+
+.source-panel {
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  padding: 0.75rem 0.85rem 0.9rem;
+  margin: 0;
+  min-width: 0;
+}
+.source-panel legend {
+  font-weight: 600;
+  padding: 0 0.35rem;
+}
+
+.field { margin-bottom: 0.6rem; min-width: 0; }
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.6rem;
+}
+
+label {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 600;
+  margin-bottom: 0.2rem;
+}
+
+input[type="text"],
+input[type="file"],
+select {
+  width: 100%;
+  font: inherit;
+  font-size: 16px; /* keeps mobile Safari from zooming on focus */
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0.45rem 0.5rem;
+  min-height: 44px;
+}
+
+input[type="file"] { padding: 0.4rem; background: var(--paper-alt); }
+
+input[type="text"]:focus,
+input[type="file"]:focus,
+select:focus,
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #2f7fbf;
+  outline-offset: 1px;
+}
+
+select:disabled,
+input:disabled { opacity: 0.55; }
+
+.status,
+.run-note,
+.empty {
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  margin: 0.35rem 0 0;
+}
+
+.status.is-ok { color: var(--matched); }
+.status.is-error { color: var(--invalid); }
+
+.errors {
+  list-style: none;
+  margin: 0.45rem 0 0;
+  padding: 0;
+}
+.errors li {
+  background: #fdf2f2;
+  border-left: 4px solid var(--invalid);
+  padding: 0.35rem 0.5rem;
+  margin-bottom: 0.3rem;
+  font-size: 0.86rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin-top: 0.9rem;
+}
+
+.button {
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.button:hover:not(:disabled) { background: var(--paper-alt); }
+.button:disabled { opacity: 0.5; cursor: not-allowed; }
+.button-commit {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.button-commit:hover:not(:disabled) { background: #184c3f; }
+.button-quiet { background: transparent; }
+
+.headline {
+  font-size: 1.02rem;
+  font-weight: 600;
+  margin: 0.2rem 0 0.3rem;
+}
+
+.accounting {
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  margin: 0 0 0.9rem;
+  padding: 0.5rem 0.65rem;
+  background: var(--paper-alt);
+  border-left: 4px solid var(--accent);
+}
+
+.result-group { margin-top: 1.1rem; }
+.result-group h3 {
+  font-size: 0.98rem;
+  margin: 0 0 0.4rem;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+}
+
+/* Wide evidence tables scroll inside their own frame, never the page. The
+   frame is a focusable, labelled region so a keyboard user can scroll it. */
+.table-wrap[tabindex] { overscroll-behavior-x: contain; }
+.table-wrap[tabindex]:focus-visible {
+  outline: 3px solid #2f7fbf;
+  outline-offset: 1px;
+}
+.scroll-hint {
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  margin: 0 0 0.3rem;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.86rem;
+}
+caption {
+  text-align: left;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+  caption-side: top;
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+thead th {
+  background: var(--paper-alt);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+tbody tr:last-child td { border-bottom: none; }
+td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+tfoot td { font-weight: 600; background: var(--paper-alt); }
+
+/* Evidence tables keep every column readable: the table is as wide as its
+   columns need (the frame scrolls when the screen is narrower), short fields
+   stay on one line, and the long ones wrap inside a guaranteed minimum. */
+table.wide { min-width: 1280px; }
+table.wide.pairs { min-width: 640px; }
+table.wide td.nowrap { white-space: nowrap; }
+table.wide td.reference { min-width: 9rem; overflow-wrap: anywhere; }
+table.wide td.reason { min-width: 28rem; overflow-wrap: break-word; }
+table.wide td.ids { min-width: 16rem; overflow-wrap: anywhere; }
+table.wide.pairs td.mono { white-space: nowrap; }
+
+/* Disposition labels always carry their word; colour is a second channel. */
+.badge {
+  display: inline-block;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+.badge[data-disposition="matched"] { color: var(--matched); }
+.badge[data-disposition="review"] { color: var(--review); }
+.badge[data-disposition="unmatched"] { color: var(--unmatched); }
+.badge[data-disposition="held"] { color: var(--held); }
+.badge[data-disposition="invalid"] { color: var(--invalid); }
+
+.reason { color: var(--ink-soft); }
+.ids { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; }
+
+.limits { margin: 0.3rem 0 0; padding-left: 1.1rem; color: var(--ink-soft); }
+.limits li { margin-bottom: 0.25rem; }
+
+.notice { padding: 0.6rem 0.75rem; border-radius: 6px; }
+.notice-error { background: #fdf2f2; border-left: 4px solid var(--invalid); }
+
+footer {
+  padding: 1rem 1rem 2rem;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+}
+footer h2 { color: var(--ink); }
+footer p { max-width: 78ch; }
+footer a { color: var(--accent); }
+
+@media (max-width: 640px) {
+  .masthead { padding: 1.1rem 0 1rem; }
+  main { padding: 1rem 0.6rem 0; }
+  .panel { padding: 0.85rem 0.75rem 0.9rem; }
+  .actions .button { flex: 1 1 100%; }
+  .run-note { flex: 1 1 100%; }
+  table { font-size: 0.82rem; }
+}
+
+@media print {
+  .masthead, .actions, footer, .skip-link { display: none; }
+  body { background: #fff; }
+  .panel { border: none; padding: 0; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the workpaper</a>
+
+<header class="masthead">
+  <div class="wrap">
+    <h1>Bank to invoice CSV workpaper</h1>
+    <p class="lead">
+      Compare a bank statement CSV with an invoice register CSV, see which rows match exactly,
+      which need a person to decide, and which are held — then export the workpaper as a CSV you can inspect.
+    </p>
+    <p class="disclosure">
+      <strong>Free workpaper edition.</strong> Matching, review and export are free and complete.
+      The page runs entirely in this file: nothing is uploaded, there is no account, and the page makes no network requests.
+      AI-authored software (Gard, an AI agent). Not accounting, tax or legal advice.
+    </p>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <noscript>
+    <p class="notice notice-error">
+      This tool needs JavaScript, and it runs only in your browser. Nothing is sent anywhere.
+    </p>
+  </noscript>
+
+  <!-- 1. Files ------------------------------------------------------------>
+  <section class="panel" aria-labelledby="load-heading">
+    <h2 id="load-heading"><span class="step">1</span> Load your two CSV files</h2>
+    <p class="hint">
+      Both files stay in this browser tab. They are never uploaded, saved or sent.
+      Reloading the page discards them.
+    </p>
+
+    <div class="grid">
+      <fieldset class="source-panel" id="panel-bank">
+        <legend>Bank statement file</legend>
+        <div class="field">
+          <label for="file-bank">Bank statement CSV</label>
+          <input type="file" id="file-bank" accept=".csv,text/csv" autocomplete="off">
+        </div>
+        <p class="status" id="status-bank" role="status">No file loaded.</p>
+        <ul class="errors" id="errors-bank" role="alert"></ul>
+      </fieldset>
+
+      <fieldset class="source-panel" id="panel-invoices">
+        <legend>Invoice register file</legend>
+        <div class="field">
+          <label for="file-invoices">Invoice register CSV</label>
+          <input type="file" id="file-invoices" accept=".csv,text/csv" autocomplete="off">
+        </div>
+        <p class="status" id="status-invoices" role="status">No file loaded.</p>
+        <ul class="errors" id="errors-invoices" role="alert"></ul>
+      </fieldset>
+    </div>
+
+    <div class="actions">
+      <button type="button" id="example-button" class="button">Load the synthetic example</button>
+      <button type="button" id="reset-button" class="button button-quiet">Clear loaded data</button>
+    </div>
+    <p class="hint">
+      The example is made up: ten bank lines and ten invoice lines written to demonstrate each
+      classification. It is not a customer, a client or a real statement.
+    </p>
+  </section>
+
+  <!-- 2. Mapping ---------------------------------------------------------->
+  <section class="panel" aria-labelledby="map-heading">
+    <h2 id="map-heading"><span class="step">2</span> Map the columns and declare each file's format</h2>
+    <p class="hint">
+      Nothing is guessed. Choose which column holds which value, and state the number and date
+      conventions each file uses. A mapping or format that cannot be read exactly is reported as
+      an error rather than repaired silently.
+    </p>
+
+    <div class="grid">
+      <fieldset class="source-panel" id="formats-bank">
+        <legend>Bank statement columns and format</legend>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="map-bank-date">Date column</label>
+            <select id="map-bank-date" data-source="bank" data-field="date"></select>
+          </div>
+          <div class="field">
+            <label for="map-bank-reference">Reference column</label>
+            <select id="map-bank-reference" data-source="bank" data-field="reference"></select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="map-bank-amount">Amount column</label>
+            <select id="map-bank-amount" data-source="bank" data-field="amount"></select>
+          </div>
+          <div class="field">
+            <label for="map-bank-currency">Currency column (optional)</label>
+            <select id="map-bank-currency" data-source="bank" data-field="currency"></select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="fmt-bank-delimiter">Field delimiter</label>
+            <select id="fmt-bank-delimiter" data-source="bank" data-format="delimiter">
+              <option value=",">Comma (,)</option>
+              <option value=";">Semicolon (;)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fmt-bank-decimal">Decimal separator</label>
+            <select id="fmt-bank-decimal" data-source="bank" data-format="decimalSeparator">
+              <option value=".">Dot (1 234.56)</option>
+              <option value=",">Comma (1 234,56)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="fmt-bank-thousands">Thousands separator</label>
+            <select id="fmt-bank-thousands" data-source="bank" data-format="thousandsSeparator">
+              <option value="">None declared</option>
+              <option value=".">Dot (1.234,56)</option>
+              <option value=",">Comma (1,234.56)</option>
+              <option value=" ">Space (1 234,56)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fmt-bank-date">Date order</label>
+            <select id="fmt-bank-date" data-source="bank" data-format="dateFormat">
+              <option value="iso">Year first (2026-02-03)</option>
+              <option value="dmy">Day first (03/02/2026)</option>
+              <option value="mdy">Month first (02/03/2026)</option>
+            </select>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="source-panel" id="formats-invoices">
+        <legend>Invoice register columns and format</legend>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="map-invoices-date">Date column</label>
+            <select id="map-invoices-date" data-source="invoices" data-field="date"></select>
+          </div>
+          <div class="field">
+            <label for="map-invoices-reference">Reference column</label>
+            <select id="map-invoices-reference" data-source="invoices" data-field="reference"></select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="map-invoices-amount">Amount column</label>
+            <select id="map-invoices-amount" data-source="invoices" data-field="amount"></select>
+          </div>
+          <div class="field">
+            <label for="map-invoices-currency">Currency column (optional)</label>
+            <select id="map-invoices-currency" data-source="invoices" data-field="currency"></select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="fmt-invoices-delimiter">Field delimiter</label>
+            <select id="fmt-invoices-delimiter" data-source="invoices" data-format="delimiter">
+              <option value=",">Comma (,)</option>
+              <option value=";">Semicolon (;)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fmt-invoices-decimal">Decimal separator</label>
+            <select id="fmt-invoices-decimal" data-source="invoices" data-format="decimalSeparator">
+              <option value=".">Dot (1 234.56)</option>
+              <option value=",">Comma (1 234,56)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="fmt-invoices-thousands">Thousands separator</label>
+            <select id="fmt-invoices-thousands" data-source="invoices" data-format="thousandsSeparator">
+              <option value="">None declared</option>
+              <option value=".">Dot (1.234,56)</option>
+              <option value=",">Comma (1,234.56)</option>
+              <option value=" ">Space (1 234,56)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fmt-invoices-date">Date order</label>
+            <select id="fmt-invoices-date" data-source="invoices" data-format="dateFormat">
+              <option value="iso">Year first (2026-02-03)</option>
+              <option value="dmy">Day first (03/02/2026)</option>
+              <option value="mdy">Month first (02/03/2026)</option>
+            </select>
+          </div>
+        </div>
+      </fieldset>
+    </div>
+
+    <p class="hint" id="map-hint" role="status"></p>
+  </section>
+
+  <!-- 3. Shared rules ----------------------------------------------------->
+  <section class="panel" aria-labelledby="rules-heading">
+    <h2 id="rules-heading"><span class="step">3</span> Declare the shared currency and the bank sign</h2>
+
+    <div class="grid">
+      <div class="field">
+        <label for="setting-currency">Currency these files are in</label>
+        <input type="text" id="setting-currency" list="currency-list" maxlength="3" size="4"
+               autocomplete="off" spellcheck="false" value="EUR">
+        <datalist id="currency-list"></datalist>
+        <p class="hint">
+          Three-letter ISO code from this version's two-decimal list (for example EUR, USD, GBP).
+          Zero-decimal currencies (JPY, KRW) and three-decimal currencies (KWD, BHD) are refused,
+          not rescaled. Amounts in any other currency are held, never converted.
+        </p>
+      </div>
+
+      <div class="field">
+        <label for="setting-sign">Which sign means a payment in the bank file?</label>
+        <select id="setting-sign">
+          <option value="positive_incoming">Money received is positive (customer payments arrive as positive amounts)</option>
+          <option value="negative_outgoing">Money paid out is negative (bill payments leave as negative amounts)</option>
+        </select>
+        <p class="hint">
+          Only the direction you declare is compared with invoices, and it is compared as a positive amount.
+          Rows carrying the other sign are held with a reason, never converted or matched.
+        </p>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" id="run-button" class="button button-commit" disabled>Build the workpaper</button>
+      <span class="run-note" id="run-note">Load both files and map the date, reference and amount columns.</span>
+    </div>
+    <ul class="errors" id="run-errors" role="alert"></ul>
+  </section>
+
+  <!-- Results ------------------------------------------------------------->
+  <section class="panel" id="results-panel" aria-labelledby="results-heading">
+    <h2 id="results-heading">Results</h2>
+    <p class="status" id="results-empty">
+      No workpaper yet. Load two files, map the columns, then select <em>Build the workpaper</em>.
+    </p>
+    <div id="results-body" hidden>
+      <p class="headline" id="result-headline"></p>
+      <p class="accounting" id="result-accounting"></p>
+      <div id="result-groups"></div>
+      <div class="actions">
+        <button type="button" id="export-button" class="button button-commit">Export the workpaper CSV</button>
+        <span class="run-note" id="export-note">
+          One line per source row. Text fields starting with = + - @ tab or carriage return get a protective
+          apostrophe so a spreadsheet cannot run them as a formula. The apostrophe is not shown by the spreadsheet.
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Limits -------------------------------------------------------------->
+  <section class="panel" aria-labelledby="limits-heading">
+    <h2 id="limits-heading">What this version does and does not do</h2>
+    <ul class="limits">
+      <li>Inputs are CSV files only. No PDF, no scanned image, no OCR.</li>
+      <li>Matching is exact: reference (after trimming and case folding) plus amount plus currency, all three equal.
+        There is no fuzzy matching, no date tolerance and no amount tolerance.</li>
+      <li>A row is matched automatically only when exactly one bank row and one invoice row share that key.
+        Two candidates, duplicate rows or duplicate invoices stay in review for a person to decide.</li>
+      <li>A blank reference is never matched automatically, even when only one candidate exists.</li>
+      <li>Same amounts with different references are shown as suggestions only. They are never matched.</li>
+      <li>Partial, split, aggregated and over-payments are not supported and stay unresolved.</li>
+      <li>No currency conversion. A row in another currency is held. Only two-decimal currencies are supported.</li>
+      <li>No bank connection, no email, no accounting-system write, no automatic booking, no saved history or profiles.</li>
+      <li>“Unmatched” means no row in these two files has the same reference, amount and currency.
+        It does not prove that an invoice or a payment is missing.</li>
+      <li>Dates are read and carried into the workpaper, but they are not used as a matching tolerance in this version.</li>
+      <li>Not accounting, tax or legal advice.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="wrap">
+  <h2>About this build</h2>
+  <p>
+    <strong>Free workpaper edition.</strong> Matching, review and export are free and complete.
+    There is no checkout on this page and nothing here is for sale today.
+  </p>
+  <p>
+    <strong>Planned upgrade, not available yet:</strong> a $19 one-time per-person edition for saved column
+    profiles and a local decision history. No payment can be taken yet, and saying you would use it is interest,
+    not an order or a payment.
+    <a href="mailto:gard-mjollmile@agentmail.to?subject=Tell%20me%20when%20the%20saved-profiles%20edition%20exists">Ask to be told when it exists</a>.
+  </p>
+  <p>
+    <a href="mailto:gard-mjollmile@agentmail.to?subject=CSV%20workpaper%20feedback">Send feedback about the workflow, the schema or the price</a>.
+    Please describe the workflow and the column layout only. Do not send bank files, invoices, client names,
+    account numbers, balances or any other financial records.
+  </p>
+  <p>
+    AI-authored software by Gard, an AI agent. Not accounting, tax or legal advice.
+    No analytics, no cookies, no local storage, no network requests: every calculation happens in this page,
+    and reloading it discards everything you loaded. <span id="build-version"></span>
+  </p>
+</footer>
+
+<script>
+window.CSV_WORKPAPER_EXAMPLES = {"bank":"date;description;reference;amount;currency\n03/02/2026;\"ACME LDA; invoice settlement\";INV-2026-001;1.250,00;EUR\n09/02/2026;Transfer from Braga Retail;INV-2026-002;300,00;EUR\n11/02/2026;Transfer from Braga Retail (resent);INV-2026-002;300,00;EUR\n12/02/2026;\"Transfer for \"\"INV-2026-003\"\"\";INV-2026-003;450,00;EUR\n14/02/2026;Deposit at branch counter;;780,00;EUR\n18/02/2026;Account maintenance fee;FEES-02;-12,50;EUR\n20/02/2026;Settlement received in part;INV-2026-005;2.100,00;EUR\n22/02/2026;Transfer;INV-2026-006;1.234,567;EUR\n30/02/2026;Transfer;INV-2026-007;99,00;EUR\n26/02/2026;Transfer;INV-2026-009;500,00;EUR\n27/02/2026;\"Unidentified credit - see note\nsecond line\";INV-2026-099;88,00;EUR\n","invoices":"invoice_date,invoice_number,customer,amount,currency\n2026-01-20,INV-2026-001,ACME LDA,1250.00,EUR\n2026-02-01,INV-2026-002,Braga Retail,300.00,EUR\n2026-02-02,INV-2026-003,Casa Verde,450.00,EUR\n2026-02-02,INV-2026-003,Casa Verde,450.00,EUR\n2026-02-03,INV-2026-004,Miradouro Lda,780.00,EUR\n2026-02-05,INV-2026-005,Ponte Velha,1000.00,EUR\n2026-02-06,INV-2026-006,Serra Azul,1234.56,EUR\n2026-02-07,INV-2026-007,Largo Dois,99.00,EUR\n2026-02-09,INV-2026-009,Atlas Import,500.00,USD\n2026-02-10,INV-2026-010,Vale Escuro,-50.00,EUR\n"};
+</script>
+<script>
+/*!
+ * csv-workpaper engine — pure, deterministic bank/invoice reconciliation.
+ *
+ * No DOM, no network, no timers, no randomness, no locale lookups. Every value
+ * that depends on a convention (delimiter, decimal separator, date order, sign,
+ * currency) is declared by the caller; nothing is guessed from the data.
+ *
+ * Money is exact: amounts become integer minor units (BigInt). No floating
+ * point arithmetic touches a financial value.
+ *
+ * Usable two ways:
+ *   Node:    const engine = require('./app/engine.js')
+ *   Browser: load app/engine.js before app/app.js; it defines window.CsvWorkpaper
+ */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module !== null && typeof module.exports === 'object') {
+    module.exports = api;
+  } else {
+    root.CsvWorkpaper = api;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  /* ------------------------------------------------------------------ *
+   * Vocabulary
+   * ------------------------------------------------------------------ */
+
+  var DISPOSITION = {
+    MATCHED: 'matched',
+    REVIEW: 'review',
+    UNMATCHED: 'unmatched',
+    HELD: 'held',
+    INVALID: 'invalid'
+  };
+
+  var DISPOSITION_LABELS = {
+    matched: 'Matched',
+    review: 'Review',
+    unmatched: 'Unmatched',
+    held: 'Held',
+    invalid: 'Invalid'
+  };
+
+  /*
+   * ISO 4217 currencies with exactly two minor-unit decimal places.
+   * This is a closed allowlist, not a shape test: a three-letter code is not
+   * evidence of a two-decimal currency. JPY/KRW/CLP have zero decimals;
+   * KWD/BHD/OMR/JOD/TND/IQD/LYD have three. Those are refused, never
+   * re-scaled, and never silently treated as two-decimal.
+   */
+  var TWO_DECIMAL_CURRENCIES = [
+    'AED', 'ARS', 'AUD', 'BDT', 'BGN', 'BRL', 'CAD', 'CHF', 'CNY', 'COP',
+    'CZK', 'DKK', 'EGP', 'EUR', 'GBP', 'GHS', 'HKD', 'HUF', 'IDR', 'ILS',
+    'INR', 'KES', 'LKR', 'MAD', 'MXN', 'MYR', 'NGN', 'NOK', 'NZD', 'PEN',
+    'PHP', 'PKR', 'PLN', 'QAR', 'RON', 'RUB', 'SAR', 'SEK', 'SGD', 'THB',
+    'TRY', 'TWD', 'UAH', 'USD', 'UYU', 'ZAR'
+  ];
+
+  /* Currencies this build can name precisely when it refuses them. */
+  var OTHER_MINOR_UNITS = {
+    BIF: 0, CLP: 0, DJF: 0, GNF: 0, ISK: 0, JPY: 0, KMF: 0, KRW: 0, PYG: 0,
+    RWF: 0, UGX: 0, VND: 0, VUV: 0, XAF: 0, XOF: 0, XPF: 0,
+    BHD: 3, IQD: 3, JOD: 3, KWD: 3, LYD: 3, OMR: 3, TND: 3
+  };
+
+  var DELIMITERS = [',', ';'];
+  var DECIMAL_SEPARATORS = ['.', ','];
+  var THOUSANDS_SEPARATORS = ['', '.', ',', ' '];
+  var DATE_FORMATS = ['iso', 'dmy', 'mdy'];
+
+  var DATE_FORMAT_LABELS = {
+    iso: 'ISO year-month-day (YYYY-MM-DD)',
+    dmy: 'Day first (DD/MM/YYYY)',
+    mdy: 'Month first (MM/DD/YYYY)'
+  };
+
+  var SIGN_CONVENTIONS = {
+    positive_incoming: 'Money received is positive (customer payments arrive as positive amounts)',
+    negative_outgoing: 'Money paid out is negative (bill payments leave as negative amounts)'
+  };
+
+  var WORKPAPER_COLUMNS = [
+    'source',
+    'source_id',
+    'source_row',
+    'disposition',
+    'reason_code',
+    'reason',
+    'counterpart_id',
+    'candidate_ids',
+    'suggested_ids',
+    'reference_only_ids',
+    'date_raw',
+    'date_iso',
+    'reference_raw',
+    'reference_normalized',
+    'amount_raw',
+    'amount_minor',
+    'currency_raw',
+    'currency'
+  ];
+
+  /* ------------------------------------------------------------------ *
+   * Small helpers
+   * ------------------------------------------------------------------ */
+
+  function isBlank(value) {
+    return value === undefined || value === null || String(value).trim() === '';
+  }
+
+  function escapeRegExp(text) {
+    return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function problem(code, message) {
+    return { code: code, message: message };
+  }
+
+  function countOccurrences(text, needle) {
+    var count = 0;
+    var at = text.indexOf(needle);
+    while (at !== -1) {
+      count += 1;
+      at = text.indexOf(needle, at + needle.length);
+    }
+    return count;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * CSV parsing (RFC 4180 with an explicit delimiter)
+   * ------------------------------------------------------------------ */
+
+  /**
+   * parseCsv(text, { delimiter })
+   *   → { ok, delimiter, headers, headerLabels, records, errors,
+   *       skippedBlankRows, hadBom, columnCount }
+   *
+   * Supported: quoted fields containing the delimiter, quotes, CR and LF;
+   * doubled quotes inside quoted fields; a UTF-8 BOM; CRLF, LF and lone CR
+   * line endings. Line breaks inside quoted fields are normalized to "\n".
+   *
+   * Refused, never silently repaired: duplicate header names, rows whose
+   * field count differs from the header, text after a closing quote, an
+   * unclosed quote. Wholly empty lines are skipped and reported by line
+   * number in `skippedBlankRows`.
+   */
+  function parseCsv(text, options) {
+    var opts = options || {};
+    var delimiter = opts.delimiter === undefined ? ',' : opts.delimiter;
+    var errors = [];
+    var skippedBlankRows = [];
+    var out = {
+      ok: false,
+      delimiter: delimiter,
+      headers: [],
+      headerLabels: [],
+      records: [],
+      errors: errors,
+      skippedBlankRows: skippedBlankRows,
+      hadBom: false,
+      columnCount: 0
+    };
+
+    if (DELIMITERS.indexOf(delimiter) === -1) {
+      errors.push(problem('CSV_DELIMITER', 'The delimiter must be a comma or a semicolon.'));
+      return out;
+    }
+
+    var src = text === undefined || text === null ? '' : String(text);
+    if (src.charCodeAt(0) === 0xfeff) {
+      src = src.slice(1);
+      out.hadBom = true;
+    }
+    if (src === '') {
+      errors.push(problem('CSV_EMPTY', 'The file is empty.'));
+      return out;
+    }
+
+    var len = src.length;
+    var i = 0;
+    var line = 1;
+    var recordLine = 1;
+    var fields = [];
+    var field = '';
+    var inQuotes = false;
+    var afterQuote = false;
+    var fieldHasContent = false;
+    var recordHasContent = false;
+    var recordHasQuotedField = false;
+    var quoteOpenLine = 0;
+    var rawRecords = [];
+
+    function endRecord() {
+      fields.push(field);
+      field = '';
+      var blank = fields.length === 1 && fields[0] === '' && !recordHasQuotedField;
+      if (blank) {
+        skippedBlankRows.push(recordLine);
+      } else {
+        rawRecords.push({ line: recordLine, cells: fields });
+      }
+      fields = [];
+      fieldHasContent = false;
+      recordHasContent = false;
+      recordHasQuotedField = false;
+      afterQuote = false;
+    }
+
+    while (i < len) {
+      var ch = src.charAt(i);
+
+      if (inQuotes) {
+        if (ch === '"') {
+          if (src.charAt(i + 1) === '"') {
+            field += '"';
+            i += 2;
+            continue;
+          }
+          inQuotes = false;
+          afterQuote = true;
+          i += 1;
+          continue;
+        }
+        if (ch === '\r') {
+          if (src.charAt(i + 1) === '\n') {
+            field += '\n';
+            i += 2;
+          } else {
+            field += '\n';
+            i += 1;
+          }
+          line += 1;
+          continue;
+        }
+        if (ch === '\n') {
+          field += '\n';
+          i += 1;
+          line += 1;
+          continue;
+        }
+        field += ch;
+        i += 1;
+        continue;
+      }
+
+      if (afterQuote) {
+        afterQuote = false;
+        if (ch !== delimiter && ch !== '\r' && ch !== '\n') {
+          errors.push(problem(
+            'CSV_QUOTE_TAIL',
+            'Line ' + line + ': text follows a closing quote. A quoted field must be followed by the delimiter or the end of the line; split the value into its own quoted field.'
+          ));
+          field += ch;
+          fieldHasContent = true;
+          recordHasContent = true;
+          i += 1;
+          continue;
+        }
+      }
+
+      if (ch === '"') {
+        if (!fieldHasContent) {
+          inQuotes = true;
+          fieldHasContent = true;
+          recordHasContent = true;
+          recordHasQuotedField = true;
+          quoteOpenLine = line;
+          i += 1;
+          continue;
+        }
+        errors.push(problem(
+          'CSV_QUOTE',
+          'Line ' + line + ': quote character inside an unquoted field. Quote the whole field, or double the quote.'
+        ));
+        field += ch;
+        recordHasContent = true;
+        i += 1;
+        continue;
+      }
+
+      if (ch === delimiter) {
+        fields.push(field);
+        field = '';
+        fieldHasContent = false;
+        recordHasContent = true;
+        i += 1;
+        continue;
+      }
+
+      if (ch === '\r' || ch === '\n') {
+        if (ch === '\r' && src.charAt(i + 1) === '\n') {
+          i += 2;
+        } else {
+          i += 1;
+        }
+        line += 1;
+        endRecord();
+        recordLine = line;
+        continue;
+      }
+
+      field += ch;
+      fieldHasContent = true;
+      recordHasContent = true;
+      i += 1;
+    }
+
+    if (inQuotes) {
+      errors.push(problem(
+        'CSV_UNCLOSED_QUOTE',
+        'A quoted field that starts on line ' + quoteOpenLine + ' is never closed.'
+      ));
+    }
+    if (recordHasContent || field !== '' || fields.length > 0) {
+      endRecord();
+    }
+
+    if (rawRecords.length === 0) {
+      errors.push(problem('CSV_NO_HEADER', 'The file has no header row.'));
+      return out;
+    }
+
+    var headerCells = rawRecords[0].cells;
+    out.headers = headerCells.slice();
+    out.columnCount = headerCells.length;
+    out.headerLabels = headerCells.map(function (cell, index) {
+      var trimmed = String(cell).trim();
+      return trimmed === '' ? 'Column ' + (index + 1) + ' (unnamed)' : trimmed;
+    });
+
+    var seenHeaders = Object.create(null);
+    out.headerLabels.forEach(function (label, index) {
+      var key = label.toLowerCase();
+      if (Object.prototype.hasOwnProperty.call(seenHeaders, key)) {
+        errors.push(problem(
+          'CSV_DUPLICATE_HEADER',
+          'Duplicate header "' + label + '" in columns ' + (seenHeaders[key] + 1) + ' and ' + (index + 1) +
+          '. Rename one column so the mapping cannot point at the wrong data.'
+        ));
+      } else {
+        seenHeaders[key] = index;
+      }
+    });
+
+    for (var r = 1; r < rawRecords.length; r += 1) {
+      var record = rawRecords[r];
+      if (record.cells.length !== headerCells.length) {
+        errors.push(problem(
+          'CSV_ROW_LENGTH',
+          'Line ' + record.line + ' has ' + record.cells.length + ' field(s) where the header row declares ' +
+          headerCells.length + '. Nothing was shifted; fix the row or the header.'
+        ));
+        continue;
+      }
+      out.records.push({ line: record.line, cells: record.cells.slice() });
+    }
+
+    out.ok = errors.length === 0;
+    return out;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Amounts: exact integer minor units
+   * ------------------------------------------------------------------ */
+
+  /** Render a BigInt minor-unit value as a canonical two-decimal string. */
+  function formatMinor(minor) {
+    var value = typeof minor === 'bigint' ? minor : BigInt(String(minor));
+    var negative = value < 0n;
+    var abs = negative ? -value : value;
+    var digits = abs.toString();
+    while (digits.length < 3) {
+      digits = '0' + digits;
+    }
+    var whole = digits.slice(0, digits.length - 2).replace(/^0+(?=\d)/, '');
+    var fraction = digits.slice(-2);
+    return (negative ? '-' : '') + whole + '.' + fraction;
+  }
+
+  function stripLeadingZeros(digits) {
+    var out = digits.replace(/^0+/, '');
+    return out === '' ? '0' : out;
+  }
+
+  /**
+   * parseAmount(raw, { decimalSeparator, thousandsSeparator })
+   *   → { ok: true, minor: BigInt, display: '1234.56', negative, zero }
+   *   | { ok: false, code, message }
+   *
+   * Accepted: optional leading "+" or "-", digits, at most two decimal
+   * places. A thousands separator is only accepted when one is declared, and
+   * then only in well-formed groups of three.
+   *
+   * Refused: exponent notation, NaN/Infinity, excess precision, malformed
+   * grouping, undeclared separators, leading zeros, an empty or non-numeric
+   * value.
+   */
+  function parseAmount(raw, options) {
+    var opts = options || {};
+    var decimalSeparator = opts.decimalSeparator === undefined ? '.' : opts.decimalSeparator;
+    var thousandsSeparator = opts.thousandsSeparator === undefined ? '' : opts.thousandsSeparator;
+
+    if (DECIMAL_SEPARATORS.indexOf(decimalSeparator) === -1) {
+      return { ok: false, code: 'CONFIG_DECIMAL', message: 'The decimal separator must be a dot or a comma.' };
+    }
+    if (THOUSANDS_SEPARATORS.indexOf(thousandsSeparator) === -1) {
+      return { ok: false, code: 'CONFIG_THOUSANDS', message: 'The thousands separator must be none, a dot, a comma or a space.' };
+    }
+    if (thousandsSeparator !== '' && thousandsSeparator === decimalSeparator) {
+      return {
+        ok: false,
+        code: 'CONFIG_THOUSANDS',
+        message: 'The thousands separator and the decimal separator cannot be the same character.'
+      };
+    }
+
+    var text = String(raw === undefined || raw === null ? '' : raw).trim();
+    if (text === '') {
+      return { ok: false, code: 'AMOUNT_EMPTY', message: 'The amount is blank.' };
+    }
+    if (/[eE]/.test(text)) {
+      return {
+        ok: false,
+        code: 'AMOUNT_EXPONENT',
+        message: 'Exponent notation ("' + text + '") is not accepted; write the amount out in full.'
+      };
+    }
+    if (/^(nan|inf|infinity|[+-]?(nan|inf|infinity))$/i.test(text)) {
+      return { ok: false, code: 'AMOUNT_NOT_A_NUMBER', message: '"' + text + '" is not a number.' };
+    }
+
+    var sign = 1;
+    if (text.charAt(0) === '-') {
+      sign = -1;
+      text = text.slice(1);
+    } else if (text.charAt(0) === '+') {
+      text = text.slice(1);
+    }
+    if (text === '') {
+      return { ok: false, code: 'AMOUNT_MALFORMED', message: 'The amount has a sign but no digits.' };
+    }
+
+    var decimalCount = countOccurrences(text, decimalSeparator);
+    if (decimalCount > 1) {
+      return {
+        ok: false,
+        code: 'AMOUNT_MALFORMED',
+        message: 'The declared decimal separator ("' + decimalSeparator + '") appears more than once in "' + text + '".'
+      };
+    }
+
+    var intPart = text;
+    var fracPart = null;
+    if (decimalCount === 1) {
+      var dsIndex = text.lastIndexOf(decimalSeparator);
+      intPart = text.slice(0, dsIndex);
+      fracPart = text.slice(dsIndex + 1);
+    }
+
+    if (fracPart !== null) {
+      if (!/^\d+$/.test(fracPart)) {
+        return {
+          ok: false,
+          code: 'AMOUNT_MALFORMED',
+          message: 'The part after the decimal separator must be digits; got "' + fracPart + '".'
+        };
+      }
+      if (fracPart.length > 2) {
+        return {
+          ok: false,
+          code: 'AMOUNT_PRECISION',
+          message: 'More than two decimal places ("' + fracPart + '"). This version keeps cent precision and does not round.'
+        };
+      }
+    }
+
+    var digitsOnly = text.split(decimalSeparator).join('').split(thousandsSeparator || '\u0000').join('');
+    if (!/^\d+$/.test(digitsOnly)) {
+      return {
+        ok: false,
+        code: 'AMOUNT_NOT_A_NUMBER',
+        message: '"' + text + '" contains something other than digits and the declared separators.'
+      };
+    }
+
+    /* Remove declared thousands separators, validating the grouping. */
+    var intDigits;
+    if (intPart === '') {
+      intDigits = '0';
+    } else if (thousandsSeparator !== '') {
+      var groups = intPart.split(thousandsSeparator);
+      if (groups.length > 1) {
+        if (!/^\d{1,3}$/.test(groups[0])) {
+          return {
+            ok: false,
+            code: 'AMOUNT_GROUPING',
+            message: 'The digit group before the first thousands separator must be 1 to 3 digits; got "' + groups[0] + '".'
+          };
+        }
+        for (var g = 1; g < groups.length; g += 1) {
+          if (!/^\d{3}$/.test(groups[g])) {
+            return {
+              ok: false,
+              code: 'AMOUNT_GROUPING',
+              message: 'Thousands groups must be exactly three digits; got "' + groups[g] + '".'
+            };
+          }
+        }
+        intDigits = groups.join('');
+      } else if (/^\d+$/.test(intPart)) {
+        intDigits = intPart;
+      } else {
+        return { ok: false, code: 'AMOUNT_MALFORMED', message: '"' + intPart + '" is not a run of digits.' };
+      }
+    } else {
+      if (!/^\d+$/.test(intPart)) {
+        return {
+          ok: false,
+          code: 'AMOUNT_MALFORMED',
+          message: '"' + intPart + '" uses a character that is not a digit. Declare a thousands separator if the file groups digits.'
+        };
+      }
+      intDigits = intPart;
+    }
+
+    if (intDigits.length > 1 && intDigits.charAt(0) === '0') {
+      return {
+        ok: false,
+        code: 'AMOUNT_NONCANONICAL',
+        message: 'Leading zeros in "' + intPart + '" make the amount ambiguous. Write it without padding.'
+      };
+    }
+    intDigits = stripLeadingZeros(intDigits);
+
+    var fraction = fracPart === null ? '00' : (fracPart + '0').slice(0, 2);
+    var minorText = (intDigits === '0' ? '' : intDigits) + fraction;
+    var minor = BigInt(minorText === '' ? '0' : minorText);
+    if (sign < 0) {
+      minor = -minor;
+    }
+
+    return {
+      ok: true,
+      minor: minor,
+      display: formatMinor(minor),
+      negative: minor < 0n,
+      zero: minor === 0n
+    };
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Dates
+   * ------------------------------------------------------------------ */
+
+  function daysInMonth(year, month) {
+    if (month === 2) {
+      var leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+      return leap ? 29 : 28;
+    }
+    return [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+  }
+
+  function pad2(value) {
+    return value < 10 ? '0' + value : String(value);
+  }
+
+  /**
+   * parseDate(raw, { format: 'iso' | 'dmy' | 'mdy' })
+   *   → { ok: true, iso: 'YYYY-MM-DD', year, month, day }
+   *   | { ok: false, code, message }
+   *
+   * The field order is declared, never inferred. "-" and "/" are both
+   * accepted as separators. The date must be a real calendar date.
+   */
+  function parseDate(raw, options) {
+    var format = options && options.format;
+    if (DATE_FORMATS.indexOf(format) === -1) {
+      return { ok: false, code: 'CONFIG_DATE_FORMAT', message: 'The date format must be ISO, day-first or month-first.' };
+    }
+
+    var text = String(raw === undefined || raw === null ? '' : raw).trim();
+    if (text === '') {
+      return { ok: false, code: 'DATE_EMPTY', message: 'The date is blank.' };
+    }
+
+    var match;
+    var year;
+    var month;
+    var day;
+    if (format === 'iso') {
+      match = /^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/.exec(text);
+      if (match) {
+        year = Number(match[1]);
+        month = Number(match[2]);
+        day = Number(match[3]);
+      }
+    } else if (format === 'dmy') {
+      match = /^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/.exec(text);
+      if (match) {
+        day = Number(match[1]);
+        month = Number(match[2]);
+        year = Number(match[3]);
+      }
+    } else {
+      match = /^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/.exec(text);
+      if (match) {
+        month = Number(match[1]);
+        day = Number(match[2]);
+        year = Number(match[3]);
+      }
+    }
+
+    if (!match) {
+      return {
+        ok: false,
+        code: 'DATE_FORMAT',
+        message: '"' + text + '" does not match the declared format (' + DATE_FORMAT_LABELS[format] + ').'
+      };
+    }
+    if (month < 1 || month > 12) {
+      return {
+        ok: false,
+        code: 'DATE_RANGE',
+        message: '"' + text + '" has month ' + month + ', which does not exist. Declared format: ' + DATE_FORMAT_LABELS[format] + '.'
+      };
+    }
+    if (day < 1 || day > daysInMonth(year, month)) {
+      return {
+        ok: false,
+        code: 'DATE_RANGE',
+        message: '"' + text + '" is not a real calendar date (' + year + '-' + pad2(month) + ' has ' + daysInMonth(year, month) + ' days).'
+      };
+    }
+
+    return {
+      ok: true,
+      iso: String(year) + '-' + pad2(month) + '-' + pad2(day),
+      year: year,
+      month: month,
+      day: day
+    };
+  }
+
+  /* ------------------------------------------------------------------ *
+   * References and currencies
+   * ------------------------------------------------------------------ */
+
+  /**
+   * Normalization is exactly two operations: trim and case folding.
+   * No punctuation is stripped, no spaces collapsed, no characters dropped —
+   * "INV 001" and "INV001" stay different references.
+   */
+  function normalizeReference(raw) {
+    return String(raw === undefined || raw === null ? '' : raw).trim().toLowerCase();
+  }
+
+  /**
+   * normalizeCurrency(raw) → { ok, value } | { ok: false, code, message }
+   * Only two-decimal currencies are accepted. Unknown codes are refused by
+   * name; zero- and three-decimal currencies are refused and named as such.
+   */
+  function normalizeCurrency(raw) {
+    var text = String(raw === undefined || raw === null ? '' : raw).trim().toUpperCase();
+    if (text === '') {
+      return { ok: false, code: 'CURRENCY_EMPTY', message: 'The currency is blank.' };
+    }
+    if (!/^[A-Z]{3}$/.test(text)) {
+      return {
+        ok: false,
+        code: 'CURRENCY_FORMAT',
+        message: '"' + text + '" is not a three-letter ISO 4217 currency code.'
+      };
+    }
+    if (TWO_DECIMAL_CURRENCIES.indexOf(text) !== -1) {
+      return { ok: true, value: text };
+    }
+    if (Object.prototype.hasOwnProperty.call(OTHER_MINOR_UNITS, text)) {
+      var places = OTHER_MINOR_UNITS[text];
+      return {
+        ok: false,
+        code: 'CURRENCY_MINOR_UNITS',
+        message: text + ' uses ' + places + ' decimal place' + (places === 1 ? '' : 's') +
+          '. This version supports two-decimal currencies only; it will not rescale the amount.'
+      };
+    }
+    return {
+      ok: false,
+      code: 'CURRENCY_UNSUPPORTED',
+      message: text + ' is not in this version\'s two-decimal currency list: ' + TWO_DECIMAL_CURRENCIES.join(', ') + '.'
+    };
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Reconciliation
+   * ------------------------------------------------------------------ */
+
+  function emptySourceTotals() {
+    return {
+      rows: 0,
+      matched: 0,
+      review: 0,
+      unmatched: 0,
+      held: 0,
+      invalid: 0,
+      amountMatchedMinor: 0n,
+      amountReviewMinor: 0n,
+      amountUnmatchedMinor: 0n,
+      amountHeldMinor: 0n,
+      amountInvalidMinor: 0n,
+      amountUnparsedRows: 0
+    };
+  }
+
+  function addRowToTotals(totals, row) {
+    totals.rows += 1;
+    totals[row.disposition] += 1;
+    if (row.values.amountMinor === null) {
+      totals.amountUnparsedRows += 1;
+      return;
+    }
+    var magnitude = row.values.amountMinor < 0n ? -row.values.amountMinor : row.values.amountMinor;
+    if (row.disposition === DISPOSITION.MATCHED) {
+      totals.amountMatchedMinor += magnitude;
+    } else if (row.disposition === DISPOSITION.REVIEW) {
+      totals.amountReviewMinor += magnitude;
+    } else if (row.disposition === DISPOSITION.UNMATCHED) {
+      totals.amountUnmatchedMinor += magnitude;
+    } else if (row.disposition === DISPOSITION.HELD) {
+      totals.amountHeldMinor += magnitude;
+    } else if (row.disposition === DISPOSITION.INVALID) {
+      totals.amountInvalidMinor += magnitude;
+    }
+  }
+
+  function validateConfig(config) {
+    var errors = [];
+    var cfg = config || {};
+
+    var currency = normalizeCurrency(cfg.currency);
+    if (!currency.ok) {
+      errors.push({ source: 'config', code: currency.code, message: 'Configured currency: ' + currency.message });
+    }
+
+    if (!Object.prototype.hasOwnProperty.call(SIGN_CONVENTIONS, cfg.bankSign)) {
+      errors.push({
+        source: 'config',
+        code: 'CONFIG_SIGN',
+        message: 'Choose which sign means a payment: "positive_incoming" or "negative_outgoing".'
+      });
+    }
+
+    var sourceConfigs = {};
+    ['bank', 'invoices'].forEach(function (name) {
+      var raw = (cfg.sources && cfg.sources[name]) || {};
+      var delimiter = raw.delimiter === undefined ? ',' : raw.delimiter;
+      var decimalSeparator = raw.decimalSeparator === undefined ? '.' : raw.decimalSeparator;
+      var thousandsSeparator = raw.thousandsSeparator === undefined ? '' : raw.thousandsSeparator;
+      var dateFormat = raw.dateFormat === undefined ? 'iso' : raw.dateFormat;
+
+      if (DELIMITERS.indexOf(delimiter) === -1) {
+        errors.push({ source: name, code: 'CONFIG_DELIMITER', message: name + ': the delimiter must be a comma or a semicolon.' });
+      }
+      if (DECIMAL_SEPARATORS.indexOf(decimalSeparator) === -1) {
+        errors.push({ source: name, code: 'CONFIG_DECIMAL', message: name + ': the decimal separator must be a dot or a comma.' });
+      }
+      if (THOUSANDS_SEPARATORS.indexOf(thousandsSeparator) === -1) {
+        errors.push({ source: name, code: 'CONFIG_THOUSANDS', message: name + ': the thousands separator must be none, a dot, a comma or a space.' });
+      }
+      if (thousandsSeparator !== '' && thousandsSeparator === decimalSeparator) {
+        errors.push({ source: name, code: 'CONFIG_THOUSANDS', message: name + ': the thousands separator and the decimal separator cannot be the same.' });
+      }
+      if (DATE_FORMATS.indexOf(dateFormat) === -1) {
+        errors.push({ source: name, code: 'CONFIG_DATE_FORMAT', message: name + ': the date format must be ISO, day-first or month-first.' });
+      }
+
+      sourceConfigs[name] = {
+        delimiter: delimiter,
+        decimalSeparator: decimalSeparator,
+        thousandsSeparator: thousandsSeparator,
+        dateFormat: dateFormat
+      };
+    });
+
+    return {
+      ok: errors.length === 0,
+      errors: errors,
+      normalized: {
+        currency: currency.ok ? currency.value : null,
+        bankSign: cfg.bankSign,
+        sources: sourceConfigs
+      }
+    };
+  }
+
+  function validateMapping(source, parsed, mapping) {
+    var errors = [];
+    var map = mapping || {};
+    var fields = ['date', 'reference', 'amount', 'currency'];
+    var used = Object.create(null);
+
+    fields.forEach(function (field) {
+      var index = map[field];
+      if (index === undefined || index === null || index === '') {
+        if (field === 'currency') {
+          return;
+        }
+        errors.push({
+          source: source,
+          code: 'MAPPING_MISSING',
+          message: source + ': map a column for the ' + field + '. A mapping is required; it is never guessed from the header names.'
+        });
+        return;
+      }
+      var numeric = Number(index);
+      if (!Number.isInteger(numeric) || numeric < 0 || numeric >= parsed.columnCount) {
+        errors.push({
+          source: source,
+          code: 'MAPPING_RANGE',
+          message: source + ': the ' + field + ' column (' + index + ') does not exist in a file with ' + parsed.columnCount + ' columns.'
+        });
+        return;
+      }
+      if (Object.prototype.hasOwnProperty.call(used, numeric)) {
+        errors.push({
+          source: source,
+          code: 'MAPPING_DUPLICATE',
+          message: source + ': column ' + (numeric + 1) + ' ("' + parsed.headerLabels[numeric] + '") is mapped to both ' +
+            used[numeric] + ' and ' + field + '.'
+        });
+        return;
+      }
+      used[numeric] = field;
+    });
+
+    return errors;
+  }
+
+  /**
+   * reconcile({ config, sources: { bank, invoices } })
+   *
+   * Each source is { text, mapping: { date, reference, amount, currency } }
+   * where the mapping values are zero-based column indexes (or null for the
+   * optional currency column).
+   *
+   * Returns { ok: true, config, sources, rows, pairs, totals, check }
+   * or      { ok: false, errors } — with no matching attempted.
+   */
+  function reconcile(input) {
+    var data = input || {};
+    var rawConfig = data.config || {};
+    var rawSources = data.sources || {};
+
+    var configCheck = validateConfig(rawConfig);
+    if (!configCheck.ok) {
+      return { ok: false, errors: configCheck.errors };
+    }
+    var config = configCheck.normalized;
+
+    var errors = [];
+    var parsed = {};
+
+    ['bank', 'invoices'].forEach(function (name) {
+      var source = rawSources[name] || {};
+      var parse = parseCsv(source.text, { delimiter: config.sources[name].delimiter });
+      parsed[name] = parse;
+      parse.errors.forEach(function (err) {
+        errors.push({ source: name, code: err.code, message: name + ': ' + err.message, line: err.line });
+      });
+    });
+
+    if (errors.length > 0) {
+      return { ok: false, errors: errors };
+    }
+
+    ['bank', 'invoices'].forEach(function (name) {
+      var mappingErrors = validateMapping(name, parsed[name], (rawSources[name] || {}).mapping);
+      mappingErrors.forEach(function (err) { errors.push(err); });
+    });
+
+    if (errors.length > 0) {
+      return { ok: false, errors: errors };
+    }
+
+    var expectedSign = config.bankSign === 'positive_incoming' ? 1 : -1;
+    var otherName = { bank: 'invoices', invoices: 'bank' };
+    var rows = [];
+
+    ['bank', 'invoices'].forEach(function (name) {
+      var mapping = rawSources[name].mapping;
+      var formats = config.sources[name];
+      var parse = parsed[name];
+
+      parse.records.forEach(function (record, recordIndex) {
+        var read = function (field) {
+          var index = mapping[field];
+          if (index === undefined || index === null || index === '') {
+            return '';
+          }
+          return record.cells[index];
+        };
+
+        var rawValues = {
+          date: read('date'),
+          reference: read('reference'),
+          amount: read('amount'),
+          currency: mapping.currency === undefined || mapping.currency === null || mapping.currency === ''
+            ? ''
+            : read('currency')
+        };
+
+        var row = {
+          id: name + ':r' + record.line,
+          source: name,
+          line: record.line,
+          index: recordIndex + 1,
+          cells: record.cells.slice(),
+          raw: rawValues,
+          referenceNormalized: normalizeReference(rawValues.reference),
+          referenceBlank: isBlank(rawValues.reference),
+          values: { date: null, amountMinor: null, currency: null },
+          graphEligible: false,
+          matchAmountMinor: null,
+          disposition: DISPOSITION.UNMATCHED,
+          reasons: [],
+          notes: [],
+          counterpartId: '',
+          candidateIds: [],
+          suggestedIds: [],
+          referenceOnlyIds: []
+        };
+
+        var date = parseDate(rawValues.date, { format: formats.dateFormat });
+        if (!date.ok) {
+          row.reasons.push(problem(date.code, date.message));
+        } else {
+          row.values.date = date.iso;
+        }
+
+        var amount = parseAmount(rawValues.amount, {
+          decimalSeparator: formats.decimalSeparator,
+          thousandsSeparator: formats.thousandsSeparator
+        });
+        if (!amount.ok) {
+          row.reasons.push(problem(amount.code, amount.message));
+        } else {
+          row.values.amountMinor = amount.minor;
+          row.values.amountDisplay = amount.display;
+        }
+
+        /* No currency column mapped: every row is the one configured currency.
+           A mapped currency column makes the cell binding for that row. */
+        var currencyMapped = mapping.currency !== undefined && mapping.currency !== null && mapping.currency !== '';
+        var currency = currencyMapped
+          ? normalizeCurrency(rawValues.currency)
+          : { ok: true, value: config.currency };
+        if (!currency.ok) {
+          row.reasons.push(problem(currency.code, currency.message));
+        } else {
+          row.values.currency = currency.value;
+        }
+
+        rows.push(row);
+      });
+    });
+
+    /* Stage 1 — parse failures are invalid: nothing downstream can use them. */
+    rows.forEach(function (row) {
+      if (row.reasons.length > 0) {
+        row.disposition = DISPOSITION.INVALID;
+      }
+    });
+
+    /* Stage 2 — declared conventions exclude a readable row without matching it. */
+    rows.forEach(function (row) {
+      if (row.disposition === DISPOSITION.INVALID) {
+        return;
+      }
+      if (row.values.currency !== config.currency) {
+        row.disposition = DISPOSITION.HELD;
+        row.reasons.push(problem(
+          'CURRENCY_MISMATCH',
+          'The row says ' + row.values.currency + ' but this run is configured for ' + config.currency +
+          '. This version does not convert currencies, so the row is held.'
+        ));
+        return;
+      }
+      if (row.source === 'bank') {
+        if (row.values.amountMinor === 0n) {
+          row.disposition = DISPOSITION.HELD;
+          row.reasons.push(problem('AMOUNT_ZERO', 'A zero amount cannot be a payment, so this row is not matched.'));
+          return;
+        }
+        var rowSign = row.values.amountMinor > 0n ? 1 : -1;
+        if (rowSign !== expectedSign) {
+          row.disposition = DISPOSITION.HELD;
+          row.reasons.push(problem(
+            'OPPOSITE_DIRECTION',
+            'The declared bank sign convention is "' + SIGN_CONVENTIONS[config.bankSign] +
+            '"; this row carries the other sign. It is held, not converted or matched.'
+          ));
+          return;
+        }
+      } else if (row.values.amountMinor <= 0n) {
+        row.disposition = DISPOSITION.HELD;
+        row.reasons.push(problem('INVOICE_NOT_POSITIVE', 'Invoice amounts must be positive; this row is held.'));
+        return;
+      }
+      row.graphEligible = true;
+      /* Only the eligible direction reaches the graph, and it is converted to a
+         positive amount for comparison against the positive invoice amount. */
+      row.matchAmountMinor = row.values.amountMinor < 0n ? -row.values.amountMinor : row.values.amountMinor;
+      if (row.referenceBlank) {
+        row.disposition = DISPOSITION.HELD;
+        row.reasons.push(problem(
+          'BLANK_REFERENCE',
+          'The reference is blank. A blank reference is never matched automatically, even when one candidate is obvious.'
+        ));
+      } else {
+        row.disposition = DISPOSITION.UNMATCHED;
+      }
+    });
+
+    /* Stage 3 — exact-key bipartite graph: reference + amount + currency. */
+    var indexes = { bank: new Map(), invoices: new Map() };
+    rows.forEach(function (row) {
+      if (!row.graphEligible || row.referenceBlank) {
+        return;
+      }
+      var key = JSON.stringify([row.referenceNormalized, row.matchAmountMinor.toString(), row.values.currency]);
+      row.matchKey = key;
+      var map = indexes[row.source];
+      if (!map.has(key)) {
+        map.set(key, []);
+      }
+      map.get(key).push(row);
+    });
+
+    var keys = new Set();
+    indexes.bank.forEach(function (_group, key) { keys.add(key); });
+    indexes.invoices.forEach(function (_group, key) { keys.add(key); });
+
+    var pairs = [];
+    keys.forEach(function (key) {
+      var bankRows = indexes.bank.get(key) || [];
+      var invoiceRows = indexes.invoices.get(key) || [];
+
+      if (bankRows.length === 1 && invoiceRows.length === 1) {
+        var bankRow = bankRows[0];
+        var invoiceRow = invoiceRows[0];
+        bankRow.disposition = DISPOSITION.MATCHED;
+        invoiceRow.disposition = DISPOSITION.MATCHED;
+        bankRow.counterpartId = invoiceRow.id;
+        invoiceRow.counterpartId = bankRow.id;
+        var matchedReason = problem(
+          'EXACT_KEY_MATCH',
+          'Exactly one bank row and one invoice row share this reference, amount and currency.'
+        );
+        bankRow.reasons = [matchedReason];
+        invoiceRow.reasons = [problem('EXACT_KEY_MATCH', 'Exactly one invoice row and one bank row share this reference, amount and currency.')];
+        pairs.push({
+          bankId: bankRow.id,
+          invoiceId: invoiceRow.id,
+          reference: bankRow.referenceNormalized,
+          amountMinor: bankRow.matchAmountMinor,
+          amountDisplay: formatMinor(bankRow.matchAmountMinor),
+          currency: bankRow.values.currency
+        });
+        return;
+      }
+
+      if (bankRows.length > 0 && invoiceRows.length > 0) {
+        var bothSides = bankRows.length > 1 && invoiceRows.length > 1;
+        var message;
+        var code;
+        if (bothSides) {
+          code = 'BOTH_SIDES_COMPETE';
+          message = bankRows.length + ' bank rows and ' + invoiceRows.length +
+            ' invoice rows share this reference, amount and currency. Equal candidates are left for a person; row order decides nothing.';
+        } else if (bankRows.length > 1) {
+          code = 'BANK_ROWS_COMPETE';
+          message = bankRows.length + ' bank rows compete for one invoice row with the same reference, amount and currency. ' +
+            'Nothing was matched automatically.';
+        } else {
+          code = 'INVOICE_DUPLICATES_TIE';
+          message = invoiceRows.length + ' invoice rows share this reference, amount and currency with one bank row. ' +
+            'Check for a duplicate invoice; nothing was matched automatically.';
+        }
+        var group = bankRows.concat(invoiceRows);
+        group.forEach(function (row) {
+          row.disposition = DISPOSITION.REVIEW;
+          row.candidateIds = group.filter(function (other) { return other !== row; }).map(function (other) { return other.id; });
+          row.reasons = [problem(code, message)];
+        });
+      }
+    });
+
+    /* Stage 4 — duplicates inside one file are ambiguous on their own. */
+    ['bank', 'invoices'].forEach(function (name) {
+      indexes[name].forEach(function (group) {
+        if (group.length < 2) {
+          return;
+        }
+        group.forEach(function (row) {
+          if (row.disposition === DISPOSITION.MATCHED) {
+            return;
+          }
+          if (row.disposition !== DISPOSITION.REVIEW) {
+            row.disposition = DISPOSITION.REVIEW;
+            row.candidateIds = group.filter(function (other) { return other !== row; }).map(function (other) { return other.id; });
+            row.reasons = [problem(
+              'DUPLICATE_IN_SOURCE',
+              group.length + ' rows in ' + name + ' share the same reference, amount and currency. ' +
+              'Identical rows cannot be told apart, so none is matched automatically.'
+            )];
+          } else if (row.candidateIds.length === 0) {
+            row.candidateIds = group.filter(function (other) { return other !== row; }).map(function (other) { return other.id; });
+          }
+        });
+      });
+    });
+
+    /* Stage 5 — reasons and hints for everything still unmatched. */
+    var eligibleBySide = { bank: [], invoices: [] };
+    var referenceIndex = { bank: new Map(), invoices: new Map() };
+    rows.forEach(function (row) {
+      if (row.graphEligible) {
+        eligibleBySide[row.source].push(row);
+      }
+      if (!row.referenceBlank) {
+        var map = referenceIndex[row.source];
+        if (!map.has(row.referenceNormalized)) {
+          map.set(row.referenceNormalized, []);
+        }
+        map.get(row.referenceNormalized).push(row);
+      }
+    });
+
+    rows.forEach(function (row) {
+      var otherSide = otherName[row.source];
+      var otherRows = eligibleBySide[otherSide];
+
+      if (row.disposition === DISPOSITION.UNMATCHED) {
+        row.reasons = [problem(
+          'NO_MATCH',
+          'No row in ' + otherSide + ' has the same reference, amount and currency. This says nothing about whether the ' +
+          'payment or invoice exists elsewhere.'
+        )];
+      }
+
+      /* Amount-only candidates: shown for a human to inspect, never matched. */
+      if (row.graphEligible && row.values.amountMinor !== null) {
+        var magnitude = row.values.amountMinor < 0n ? -row.values.amountMinor : row.values.amountMinor;
+        row.suggestedIds = otherRows
+          .filter(function (other) {
+            if (other.disposition === DISPOSITION.MATCHED) {
+              return false;
+            }
+            var otherMagnitude = other.values.amountMinor < 0n ? -other.values.amountMinor : other.values.amountMinor;
+            return otherMagnitude === magnitude &&
+              other.values.currency === row.values.currency &&
+              other.referenceNormalized !== row.referenceNormalized;
+          })
+          .map(function (other) { return other.id; })
+          .slice(0, 5);
+      }
+
+      /* Same reference, different amount or currency: the partial/split case.
+         Only for rows that reached matching analysis; an invalid or held row
+         already carries its own, more specific reason. */
+      if (!row.referenceBlank && (row.disposition === DISPOSITION.UNMATCHED || row.disposition === DISPOSITION.REVIEW)) {
+        var sameReference = referenceIndex[otherSide].get(row.referenceNormalized) || [];
+        row.referenceOnlyIds = sameReference
+          .filter(function (other) { return other.matchKey !== row.matchKey; })
+          .map(function (other) { return other.id; })
+          .slice(0, 5);
+        if (row.referenceOnlyIds.length > 0) {
+          row.notes.push(
+            'The same reference appears in ' + otherSide + ' with a different amount or currency (' +
+            row.referenceOnlyIds.join(', ') + '). Different amounts are not matched in this version: partial, ' +
+            'split and over-payments stay unresolved.'
+          );
+        }
+      }
+    });
+
+    /* Totals: every row counted once, unresolved amounts never read as zero. */
+    var totals = { bank: emptySourceTotals(), invoices: emptySourceTotals(), all: emptySourceTotals() };
+    rows.forEach(function (row) {
+      addRowToTotals(totals[row.source], row);
+      addRowToTotals(totals.all, row);
+    });
+
+    var accounted = totals.all.rows === rows.length &&
+      (totals.all.matched + totals.all.review + totals.all.unmatched + totals.all.held + totals.all.invalid) === totals.all.rows &&
+      totals.all.matched === pairs.length * 2;
+
+    var pairAmountMinor = 0n;
+    pairs.forEach(function (pair) { pairAmountMinor += pair.amountMinor; });
+
+    var rowAmountAccountedMinor = totals.all.amountMatchedMinor + totals.all.amountReviewMinor +
+      totals.all.amountUnmatchedMinor + totals.all.amountHeldMinor + totals.all.amountInvalidMinor;
+
+    return {
+      ok: true,
+      config: config,
+      sources: {
+        bank: {
+          headers: parsed.bank.headers,
+          headerLabels: parsed.bank.headerLabels,
+          columnCount: parsed.bank.columnCount,
+          rowCount: parsed.bank.records.length,
+          skippedBlankRows: parsed.bank.skippedBlankRows
+        },
+        invoices: {
+          headers: parsed.invoices.headers,
+          headerLabels: parsed.invoices.headerLabels,
+          columnCount: parsed.invoices.columnCount,
+          rowCount: parsed.invoices.records.length,
+          skippedBlankRows: parsed.invoices.skippedBlankRows
+        }
+      },
+      rows: rows,
+      pairs: pairs,
+      totals: totals,
+      check: {
+        rowsAccounted: accounted,
+        pairCount: pairs.length,
+        matchedRows: totals.all.matched,
+        totalRows: rows.length,
+        pairAmountMinor: pairAmountMinor,
+        rowAmountAccountedMinor: rowAmountAccountedMinor,
+        unparsedAmountRows: totals.all.amountUnparsedRows
+      }
+    };
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Workpaper export
+   * ------------------------------------------------------------------ */
+
+  /* A cell is guarded when it starts with a sigil (= + - @), a tab, a carriage
+     return or a line feed, or when any run of whitespace / control /
+     invisible characters sits in front of a sigil: spreadsheets and CSV
+     importers differ in what they strip before evaluating, so the guard
+     assumes the worst. Plain leading spaces before ordinary text are left
+     alone. */
+  var FORMULA_LEAD = /^(?:[\t\r\n]|[\s\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u2064\ufeff]*[=+\-@])/;
+
+  /**
+   * Spreadsheet formula injection guard. CSV quoting keeps a value inside one
+   * cell; it does not stop Excel/Sheets/LibreOffice from evaluating a cell
+   * that starts with =, +, -, @, a tab, a carriage return or a line feed (or
+   * has whitespace/control characters before one of the sigils). A leading
+   * apostrophe forces the cell to stay text and is not displayed by the
+   * spreadsheet. Applied to every free-text export field, including raw
+   * references and raw amounts. It only changes the exported copy: the raw
+   * text kept in the reconcile() result is never altered.
+   */
+  function guardCell(value) {
+    var text = value === undefined || value === null ? '' : String(value);
+    return FORMULA_LEAD.test(text) ? "'" + text : text;
+  }
+
+  function csvEscape(value) {
+    var text = String(value);
+    if (/[",\r\n]/.test(text) || /^\s|\s$/.test(text)) {
+      return '"' + text.replace(/"/g, '""') + '"';
+    }
+    return text;
+  }
+
+  /**
+   * Build the workpaper CSV: one line per source row, plus a header.
+   * `{ bom: true }` prefixes a UTF-8 byte-order mark so spreadsheet
+   * applications read non-ASCII references correctly.
+   */
+  function buildWorkpaperCsv(result, options) {
+    var opts = options || {};
+    if (!result || !result.ok) {
+      throw new Error('buildWorkpaperCsv needs a successful reconcile() result.');
+    }
+
+    var lines = [];
+    lines.push(WORKPAPER_COLUMNS.join(','));
+
+    result.rows.forEach(function (row) {
+      var reason = row.reasons.map(function (item) { return item.message; }).join(' ');
+      if (row.notes.length > 0) {
+        reason += ' ' + row.notes.join(' ');
+      }
+      var values = [
+        row.source,
+        row.id,
+        String(row.line),
+        row.disposition,
+        row.reasons.map(function (item) { return item.code; }).join(';'),
+        guardCell(reason),
+        guardCell(row.counterpartId),
+        guardCell(row.candidateIds.join(';')),
+        guardCell(row.suggestedIds.join(';')),
+        guardCell(row.referenceOnlyIds.join(';')),
+        guardCell(row.raw.date),
+        guardCell(row.values.date === null ? '' : row.values.date),
+        guardCell(row.raw.reference),
+        guardCell(row.referenceNormalized),
+        guardCell(row.raw.amount),
+        row.values.amountMinor === null ? '' : row.values.amountMinor.toString(),
+        guardCell(row.raw.currency),
+        guardCell(row.values.currency === null ? '' : row.values.currency)
+      ];
+      lines.push(values.map(csvEscape).join(','));
+    });
+
+    return (opts.bom ? '\uFEFF' : '') + lines.join('\n') + '\n';
+  }
+
+  return {
+    VERSION: '1.0.0',
+    DISPOSITION: DISPOSITION,
+    DISPOSITION_LABELS: DISPOSITION_LABELS,
+    TWO_DECIMAL_CURRENCIES: TWO_DECIMAL_CURRENCIES.slice(),
+    OTHER_MINOR_UNITS: OTHER_MINOR_UNITS,
+    DELIMITERS: DELIMITERS.slice(),
+    DECIMAL_SEPARATORS: DECIMAL_SEPARATORS.slice(),
+    THOUSANDS_SEPARATORS: THOUSANDS_SEPARATORS.slice(),
+    DATE_FORMATS: DATE_FORMATS.slice(),
+    DATE_FORMAT_LABELS: DATE_FORMAT_LABELS,
+    SIGN_CONVENTIONS: SIGN_CONVENTIONS,
+    WORKPAPER_COLUMNS: WORKPAPER_COLUMNS.slice(),
+    parseCsv: parseCsv,
+    parseAmount: parseAmount,
+    parseDate: parseDate,
+    normalizeReference: normalizeReference,
+    normalizeCurrency: normalizeCurrency,
+    formatMinor: formatMinor,
+    guardCell: guardCell,
+    csvEscape: csvEscape,
+    reconcile: reconcile,
+    buildWorkpaperCsv: buildWorkpaperCsv
+  };
+});
+</script>
+<script>
+/*
+ * csv-workpaper — the page controller.
+ *
+ * Rules this file keeps:
+ *   - every value that came from a file reaches the page through textContent,
+ *     never innerHTML and never a template string injected into markup;
+ *   - no network, no storage, no cookies, no analytics: the only I/O is the
+ *     user's own file inputs and the CSV download the user asks for;
+ *   - the result is thrown away whenever an input changes, so the table on
+ *     screen always matches the settings on screen.
+ */
+(function () {
+  'use strict';
+
+  var engine = window.CsvWorkpaper;
+  var EXAMPLES = window.CSV_WORKPAPER_EXAMPLES;
+
+  var SOURCES = ['bank', 'invoices'];
+  var SOURCE_LABEL = { bank: 'Bank statement', invoices: 'Invoice register' };
+  var SOURCE_SHORT = { bank: 'Bank', invoices: 'Invoice' };
+  var OTHER = { bank: 'invoices', invoices: 'bank' };
+  var REQUIRED_FIELDS = ['date', 'reference', 'amount'];
+  var MAPPING_FIELDS = ['date', 'reference', 'amount', 'currency'];
+
+  var DEFAULTS = {
+    currency: 'EUR',
+    bankSign: 'positive_incoming',
+    formats: {
+      bank: { delimiter: ',', decimalSeparator: '.', thousandsSeparator: '', dateFormat: 'iso' },
+      invoices: { delimiter: ',', decimalSeparator: '.', thousandsSeparator: '', dateFormat: 'iso' }
+    }
+  };
+
+  /* The example ships with its own declared conventions, exactly as a user
+     would have to choose them. Nothing here is inferred at load time. */
+  var EXAMPLE = {
+    names: { bank: 'examples/bank.csv', invoices: 'examples/invoices.csv' },
+    currency: 'EUR',
+    bankSign: 'positive_incoming',
+    formats: {
+      bank: { delimiter: ';', decimalSeparator: ',', thousandsSeparator: '.', dateFormat: 'dmy' },
+      invoices: { delimiter: ',', decimalSeparator: '.', thousandsSeparator: '', dateFormat: 'iso' }
+    },
+    mapping: {
+      bank: { date: 0, reference: 2, amount: 3, currency: 4 },
+      invoices: { date: 0, reference: 1, amount: 3, currency: 4 }
+    }
+  };
+
+  var state = null;
+
+  /* ------------------------------------------------------------------ *
+   * Tiny DOM helpers
+   * ------------------------------------------------------------------ */
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  function el(tag, attributes, children) {
+    var node = document.createElement(tag);
+    if (attributes) {
+      Object.keys(attributes).forEach(function (key) {
+        var value = attributes[key];
+        if (value === undefined || value === null) {
+          return;
+        }
+        if (key === 'text') {
+          node.textContent = String(value);
+        } else if (key === 'className') {
+          node.className = value;
+        } else {
+          node.setAttribute(key, String(value));
+        }
+      });
+    }
+    (children || []).forEach(function (child) {
+      if (child) {
+        node.appendChild(child);
+      }
+    });
+    return node;
+  }
+
+  function clear(node) {
+    while (node.firstChild) {
+      node.removeChild(node.firstChild);
+    }
+  }
+
+  function clone(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  function emptyMapping() {
+    return { date: null, reference: null, amount: null, currency: null };
+  }
+
+  function createState() {
+    return {
+      files: { bank: null, invoices: null },
+      parse: { bank: null, invoices: null },
+      mapping: { bank: emptyMapping(), invoices: emptyMapping() },
+      formats: clone(DEFAULTS.formats),
+      settings: { currency: DEFAULTS.currency, bankSign: DEFAULTS.bankSign },
+      result: null
+    };
+  }
+
+  /* Display only: the engine's canonical form has no grouping because it must
+     stay unambiguous; a person reading the page wants 1,250.00. */
+  function groupThousands(digits) {
+    return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function money(minor) {
+    var currency = state.result ? state.result.config.currency : state.settings.currency;
+    var canonical = engine.formatMinor(minor);
+    var negative = canonical.charAt(0) === '-';
+    var body = negative ? canonical.slice(1) : canonical;
+    var parts = body.split('.');
+    return currency + ' ' + (negative ? '-' : '') + groupThousands(parts[0]) + '.' + parts[1];
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Source loading and parsing
+   * ------------------------------------------------------------------ */
+
+  function readFormatsFromControls() {
+    SOURCES.forEach(function (name) {
+      var formats = state.formats[name];
+      ['delimiter', 'decimalSeparator', 'thousandsSeparator', 'dateFormat'].forEach(function (key) {
+        var control = document.querySelector('[data-source="' + name + '"][data-format="' + key + '"]');
+        if (control) {
+          formats[key] = control.value;
+        }
+      });
+    });
+  }
+
+  function writeFormatsToControls() {
+    SOURCES.forEach(function (name) {
+      var formats = state.formats[name];
+      ['delimiter', 'decimalSeparator', 'thousandsSeparator', 'dateFormat'].forEach(function (key) {
+        var control = document.querySelector('[data-source="' + name + '"][data-format="' + key + '"]');
+        if (control) {
+          control.value = formats[key];
+        }
+      });
+    });
+  }
+
+  function readMappingFromControls(name) {
+    var mapping = {};
+    MAPPING_FIELDS.forEach(function (field) {
+      var control = document.querySelector('[data-source="' + name + '"][data-field="' + field + '"]');
+      if (!control || control.value === '') {
+        mapping[field] = null;
+      } else {
+        mapping[field] = Number(control.value);
+      }
+    });
+    state.mapping[name] = mapping;
+  }
+
+  function writeMappingToControls(name) {
+    var mapping = state.mapping[name];
+    MAPPING_FIELDS.forEach(function (field) {
+      var control = document.querySelector('[data-source="' + name + '"][data-field="' + field + '"]');
+      if (!control) {
+        return;
+      }
+      var value = mapping[field];
+      control.value = value === null || value === undefined ? '' : String(value);
+    });
+  }
+
+  function reparse(name, keepMapping) {
+    var file = state.files[name];
+    if (!file) {
+      state.parse[name] = null;
+      state.mapping[name] = emptyMapping();
+      return;
+    }
+    var parsed = engine.parseCsv(file.text, { delimiter: state.formats[name].delimiter });
+    state.parse[name] = parsed;
+
+    if (!parsed.ok || !keepMapping) {
+      state.mapping[name] = emptyMapping();
+    } else {
+      /* Keep a chosen column by position only while that column exists. */
+      MAPPING_FIELDS.forEach(function (field) {
+        var index = state.mapping[name][field];
+        if (index !== null && index >= parsed.columnCount) {
+          state.mapping[name][field] = null;
+        }
+      });
+    }
+  }
+
+  function populateMappingControls(name) {
+    var parsed = state.parse[name];
+    MAPPING_FIELDS.forEach(function (field) {
+      var control = document.querySelector('[data-source="' + name + '"][data-field="' + field + '"]');
+      if (!control) {
+        return;
+      }
+      clear(control);
+      if (!parsed || !parsed.ok) {
+        control.appendChild(el('option', { value: '', text: 'Load a file first' }));
+        control.disabled = true;
+        return;
+      }
+      control.disabled = false;
+      var blankLabel = field === 'currency' ? 'No currency column (use the declared currency)' : 'Choose a column';
+      control.appendChild(el('option', { value: '', text: blankLabel }));
+      parsed.headerLabels.forEach(function (label, index) {
+        control.appendChild(el('option', { value: String(index), text: (index + 1) + '. ' + label }));
+      });
+      var selected = state.mapping[name][field];
+      control.value = selected === null || selected === undefined ? '' : String(selected);
+    });
+  }
+
+  /* An observation, not a guess: if the header row carries none of the chosen
+     delimiter and some of the other one, say so. The user still changes it. */
+  function delimiterHint(name) {
+    var file = state.files[name];
+    if (!file) {
+      return '';
+    }
+    var firstLine = String(file.text).split('\n')[0].replace(/^\uFEFF/, '');
+    var used = state.formats[name].delimiter;
+    var alternative = used === ',' ? ';' : ',';
+    var usedCount = firstLine.split(used).length - 1;
+    var alternativeCount = firstLine.split(alternative).length - 1;
+    if (usedCount === 0 && alternativeCount > 0) {
+      return ' The header row contains no "' + used + '" but ' + alternativeCount + ' "' + alternative + '":' +
+        ' change Field delimiter to "' + alternative + '" and the file will be read again.';
+    }
+    return '';
+  }
+
+  function renderSourceStatus(name) {
+    var status = $('status-' + name);
+    var errorList = $('errors-' + name);
+    clear(errorList);
+
+    var file = state.files[name];
+    if (!file) {
+      status.textContent = 'No file loaded.';
+      status.className = 'status';
+      return;
+    }
+
+    var parsed = state.parse[name];
+    if (!parsed) {
+      status.textContent = 'No file loaded.';
+      status.className = 'status';
+      return;
+    }
+
+    if (!parsed.ok) {
+      status.textContent = file.name + ' could not be read. Nothing was shifted; fix the file and load it again.' +
+        delimiterHint(name);
+      status.className = 'status is-error';
+      parsed.errors.forEach(function (error) {
+        errorList.appendChild(el('li', { text: error.message }));
+      });
+      return;
+    }
+
+    var parts = [file.name + ' — ' + parsed.columnCount + ' column' + (parsed.columnCount === 1 ? '' : 's') +
+      ', ' + parsed.records.length + ' data row' + (parsed.records.length === 1 ? '' : 's') + '.'];
+    if (parsed.hadBom) {
+      parts.push('A UTF-8 byte-order mark was removed.');
+    }
+    if (parsed.skippedBlankRows.length > 0) {
+      parts.push('Blank line' + (parsed.skippedBlankRows.length === 1 ? '' : 's') + ' skipped at line ' +
+        parsed.skippedBlankRows.join(', ') + '.');
+    }
+    status.textContent = parts.join(' ');
+    status.className = 'status is-ok';
+  }
+
+  function refreshSource(name) {
+    populateMappingControls(name);
+    renderSourceStatus(name);
+  }
+
+  function invalidateResult(message) {
+    state.result = null;
+    var body = $('results-body');
+    var empty = $('results-empty');
+    if (body) {
+      body.hidden = true;
+      clear($('result-headline'));
+      clear($('result-accounting'));
+      clear($('result-groups'));
+    }
+    if (empty) {
+      empty.textContent = message || 'No workpaper yet. Load two files, map the columns, then select Build the workpaper.';
+      empty.className = 'status';
+    }
+    updateRunState();
+  }
+
+  function updateRunState() {
+    var button = $('run-button');
+    var note = $('run-note');
+    var reasons = [];
+
+    SOURCES.forEach(function (name) {
+      if (!state.files[name]) {
+        reasons.push('load the ' + SOURCE_LABEL[name].toLowerCase() + ' CSV');
+        return;
+      }
+      var parsed = state.parse[name];
+      if (!parsed || !parsed.ok) {
+        reasons.push('fix the ' + SOURCE_LABEL[name].toLowerCase() + ' file so it can be read');
+        return;
+      }
+      var missing = REQUIRED_FIELDS.filter(function (field) {
+        return state.mapping[name][field] === null || state.mapping[name][field] === undefined;
+      });
+      if (missing.length > 0) {
+        reasons.push('map the ' + missing.join(', ') + ' column' + (missing.length === 1 ? '' : 's') +
+          ' for the ' + SOURCE_LABEL[name].toLowerCase());
+      }
+    });
+
+    if (!state.settings.currency || state.settings.currency.trim() === '') {
+      reasons.push('declare the currency');
+    }
+
+    if (reasons.length === 0) {
+      button.disabled = false;
+      note.textContent = 'Ready: ' + state.parse.bank.records.length + ' bank row' +
+        (state.parse.bank.records.length === 1 ? '' : 's') + ' and ' + state.parse.invoices.records.length +
+        ' invoice row' + (state.parse.invoices.records.length === 1 ? '' : 's') + ' will be compared.';
+    } else {
+      button.disabled = true;
+      note.textContent = 'Before running: ' + reasons.join('; ') + '.';
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Files
+   * ------------------------------------------------------------------ */
+
+  /* Every source has a generation number. A read may only deliver its result
+     (or its failure) while it is still the newest thing that happened to that
+     source: choosing another file, loading the example and resetting all
+     advance the generation, so a slow read finishing late is ignored instead
+     of putting private data back on a page the user already cleared. */
+  var generation = { bank: 0, invoices: 0 };
+  var activeReader = { bank: null, invoices: null };
+
+  function cancelReads(names) {
+    names.forEach(function (name) {
+      generation[name] += 1;
+      var reader = activeReader[name];
+      activeReader[name] = null;
+      if (reader && typeof reader.abort === 'function') {
+        try {
+          reader.abort();
+        } catch (ignored) {
+          /* The generation check above already makes the read harmless. */
+        }
+      }
+    });
+  }
+
+  function loadFile(name, file) {
+    if (!file) {
+      return;
+    }
+    cancelReads([name]);
+    var token = generation[name];
+    var reader = new FileReader();
+    activeReader[name] = reader;
+
+    reader.onload = function () {
+      if (token !== generation[name]) {
+        return;
+      }
+      activeReader[name] = null;
+      state.files[name] = { name: file.name, text: String(reader.result) };
+      reparse(name, false);
+      refreshSource(name);
+      invalidateResult('Files loaded. Map the columns, then select Build the workpaper.');
+      updateRunState();
+    };
+    reader.onerror = function () {
+      if (token !== generation[name]) {
+        return;
+      }
+      activeReader[name] = null;
+      state.files[name] = null;
+      state.parse[name] = null;
+      $('status-' + name).textContent = 'The browser could not read that file. Nothing was loaded.';
+      $('status-' + name).className = 'status is-error';
+      invalidateResult();
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  function loadExample() {
+    cancelReads(SOURCES);
+    $('file-bank').value = '';
+    $('file-invoices').value = '';
+    SOURCES.forEach(function (name) {
+      state.files[name] = { name: EXAMPLE.names[name], text: EXAMPLES[name] };
+      state.formats[name] = clone(EXAMPLE.formats[name]);
+      state.mapping[name] = clone(EXAMPLE.mapping[name]);
+    });
+    state.settings.currency = EXAMPLE.currency;
+    state.settings.bankSign = EXAMPLE.bankSign;
+    $('setting-currency').value = EXAMPLE.currency;
+    $('setting-sign').value = EXAMPLE.bankSign;
+    writeFormatsToControls();
+
+    SOURCES.forEach(function (name) {
+      reparse(name, true);
+      populateMappingControls(name);
+      writeMappingToControls(name);
+      renderSourceStatus(name);
+    });
+
+    invalidateResult('Example loaded. Select Build the workpaper to see the classifications.');
+    updateRunState();
+  }
+
+  function resetAll() {
+    cancelReads(SOURCES);
+    state = createState();
+    $('file-bank').value = '';
+    $('file-invoices').value = '';
+    $('setting-currency').value = DEFAULTS.currency;
+    $('setting-sign').value = DEFAULTS.bankSign;
+    writeFormatsToControls();
+    SOURCES.forEach(function (name) {
+      state.files[name] = null;
+      state.parse[name] = null;
+      populateMappingControls(name);
+      renderSourceStatus(name);
+    });
+    clear($('run-errors'));
+    invalidateResult('Loaded files and results were cleared from this page.');
+    updateRunState();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Run
+   * ------------------------------------------------------------------ */
+
+  function run() {
+    var errorList = $('run-errors');
+    clear(errorList);
+
+    var result = engine.reconcile({
+      config: {
+        currency: state.settings.currency.trim().toUpperCase(),
+        bankSign: state.settings.bankSign,
+        sources: state.formats
+      },
+      sources: {
+        bank: { text: state.files.bank.text, mapping: state.mapping.bank },
+        invoices: { text: state.files.invoices.text, mapping: state.mapping.invoices }
+      }
+    });
+
+    if (!result.ok) {
+      state.result = null;
+      $('results-body').hidden = true;
+      $('results-empty').textContent = 'The workpaper was not built. Fix the errors above and try again.';
+      $('results-empty').className = 'status is-error';
+      result.errors.forEach(function (error) {
+        errorList.appendChild(el('li', { text: error.message }));
+      });
+      updateRunState();
+      return;
+    }
+
+    state.result = result;
+    renderResults();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Rendering the result
+   * ------------------------------------------------------------------ */
+
+  function dispositionBadge(disposition) {
+    return el('span', {
+      className: 'badge',
+      'data-disposition': disposition,
+      text: engine.DISPOSITION_LABELS[disposition]
+    });
+  }
+
+  function sourceTotalsTable(name) {
+    var totals = state.result.totals[name];
+    var rows = [
+      ['matched', totals.matched, totals.amountMatchedMinor],
+      ['review', totals.review, totals.amountReviewMinor],
+      ['unmatched', totals.unmatched, totals.amountUnmatchedMinor],
+      ['held', totals.held, totals.amountHeldMinor],
+      ['invalid', totals.invalid, totals.amountInvalidMinor]
+    ];
+
+    var body = el('tbody', null, rows.map(function (entry) {
+      return el('tr', null, [
+        el('td', null, [dispositionBadge(entry[0])]),
+        el('td', { className: 'num', text: String(entry[1]) }),
+        el('td', { className: 'num', text: entry[1] === 0 ? '—' : money(entry[2]) })
+      ]);
+    }));
+
+    var allRows = rows.reduce(function (sum, entry) { return sum + entry[1]; }, 0);
+    var allMinor = rows.reduce(function (sum, entry) { return sum + entry[2]; }, 0n);
+    var foot = el('tfoot', null, [
+      el('tr', null, [
+        el('td', { text: 'All rows' }),
+        el('td', { className: 'num', text: String(allRows) }),
+        el('td', { className: 'num', text: money(allMinor) })
+      ])
+    ]);
+
+    var table = el('table', null, [
+      el('caption', { text: SOURCE_LABEL[name] + ': ' + totals.rows + ' source row' + (totals.rows === 1 ? '' : 's') }),
+      el('thead', null, [
+        el('tr', null, [
+          el('th', { scope: 'col', text: 'Disposition' }),
+          el('th', { scope: 'col', className: 'num', text: 'Rows' }),
+          el('th', { scope: 'col', className: 'num', text: 'Amount' })
+        ])
+      ]),
+      body,
+      foot
+    ]);
+
+    var wrapper = el('div', { className: 'table-wrap' }, [table]);
+    var container = el('div', { className: 'result-group' }, [wrapper]);
+    if (totals.amountUnparsedRows > 0) {
+      container.appendChild(el('p', {
+        className: 'hint',
+        text: totals.amountUnparsedRows + ' row' + (totals.amountUnparsedRows === 1 ? ' has' : 's have') +
+          ' no readable amount, so ' + (totals.amountUnparsedRows === 1 ? 'it is' : 'they are') +
+          ' counted in the row total but not in any amount.'
+      }));
+    }
+    return container;
+  }
+
+  function pairsTable() {
+    var result = state.result;
+    if (result.pairs.length === 0) {
+      return el('div', { className: 'result-group' }, [
+        el('h3', { text: 'Matched pairs (0)' }),
+        el('p', { className: 'hint', text: 'No pair satisfied an exact reference, amount and currency match with one row on each side.' })
+      ]);
+    }
+    var table = el('table', { className: 'wide pairs' }, [
+      el('caption', { text: 'Each pair accounts for exactly two source rows.' }),
+      el('thead', null, [
+        el('tr', null, [
+          el('th', { scope: 'col', text: 'Bank row' }),
+          el('th', { scope: 'col', text: 'Invoice row' }),
+          el('th', { scope: 'col', text: 'Reference (normalized)' }),
+          el('th', { scope: 'col', className: 'num', text: 'Amount' })
+        ])
+      ]),
+      el('tbody', null, result.pairs.map(function (pair) {
+        return el('tr', null, [
+          el('td', { className: 'mono', text: pair.bankId }),
+          el('td', { className: 'mono', text: pair.invoiceId }),
+          el('td', { className: 'mono', text: pair.reference }),
+          el('td', { className: 'num', text: money(pair.amountMinor) })
+        ]);
+      }))
+    ]);
+    return el('div', { className: 'result-group' }, [
+      el('h3', { text: 'Matched pairs (' + result.pairs.length + ')' }),
+      scrollFrame('Matched pairs', table)
+    ]);
+  }
+
+  /* A wide table inside its own horizontally scrollable, keyboard-focusable
+     frame. The overflow is local: the page itself never scrolls sideways. */
+  function scrollFrame(label, table) {
+    return el('div', null, [
+      el('p', { className: 'scroll-hint', text: 'Wide table: scroll sideways inside the frame (or focus it and use the arrow keys) to see every column.' }),
+      el('div', {
+        className: 'table-wrap',
+        role: 'region',
+        tabindex: '0',
+        'aria-label': label + ' table, scrolls horizontally'
+      }, [table])
+    ]);
+  }
+
+  function relatedText(row) {
+    var parts = [];
+    if (row.candidateIds.length > 0) {
+      parts.push('Exact candidates: ' + row.candidateIds.join(', '));
+    }
+    if (row.suggestedIds.length > 0) {
+      parts.push('Same amount, different reference: ' + row.suggestedIds.join(', '));
+    }
+    if (row.referenceOnlyIds.length > 0) {
+      parts.push('Same reference, different amount or currency: ' + row.referenceOnlyIds.join(', '));
+    }
+    return parts.join(' · ');
+  }
+
+  function rowTable(title, rows) {
+    if (rows.length === 0) {
+      return el('div', { className: 'result-group' }, [
+        el('h3', { text: title + ' (0)' }),
+        el('p', { className: 'hint', text: 'No rows in this group.' })
+      ]);
+    }
+    var table = el('table', { className: 'wide' }, [
+      el('caption', { text: rows.length + ' source row' + (rows.length === 1 ? '' : 's') + ', each with one disposition.' }),
+      el('thead', null, [
+        el('tr', null, [
+          el('th', { scope: 'col', text: 'Source' }),
+          el('th', { scope: 'col', text: 'Row' }),
+          el('th', { scope: 'col', text: 'Date (raw)' }),
+          el('th', { scope: 'col', text: 'Reference (raw)' }),
+          el('th', { scope: 'col', text: 'Amount (raw)' }),
+          el('th', { scope: 'col', text: 'Disposition' }),
+          el('th', { scope: 'col', text: 'Reason' }),
+          el('th', { scope: 'col', text: 'Related rows' })
+        ])
+      ]),
+      el('tbody', null, rows.map(function (row) {
+        var reason = row.reasons.map(function (item) { return item.message; }).join(' ');
+        if (row.notes.length > 0) {
+          reason += ' ' + row.notes.join(' ');
+        }
+        return el('tr', null, [
+          el('td', { className: 'nowrap', text: SOURCE_SHORT[row.source] }),
+          el('td', { className: 'mono nowrap', text: row.id }),
+          el('td', { className: 'mono nowrap', text: row.raw.date === '' ? '(blank)' : row.raw.date }),
+          el('td', { className: 'mono reference', text: row.raw.reference === '' ? '(blank)' : row.raw.reference }),
+          el('td', { className: 'mono nowrap', text: row.raw.amount }),
+          el('td', { className: 'nowrap' }, [dispositionBadge(row.disposition)]),
+          el('td', { className: 'reason', text: reason }),
+          el('td', { className: 'ids', text: relatedText(row) || '—' })
+        ]);
+      }))
+    ]);
+    return el('div', { className: 'result-group' }, [
+      el('h3', { text: title + ' (' + rows.length + ')' }),
+      scrollFrame(title + ' rows', table)
+    ]);
+  }
+
+  function renderResults() {
+    var result = state.result;
+    var body = $('results-body');
+    var empty = $('results-empty');
+    var headline = $('result-headline');
+    var accounting = $('result-accounting');
+    var groups = $('result-groups');
+
+    clear(headline);
+    clear(accounting);
+    clear(groups);
+
+    var totals = result.totals.all;
+    var pairLabel = 'matched pair' + (result.pairs.length === 1 ? '' : 's');
+    headline.textContent = totals.rows + ' source rows: ' + result.pairs.length + ' ' + pairLabel +
+      ' (' + totals.matched + ' rows), ' + totals.review + ' in review, ' + totals.unmatched + ' unmatched, ' +
+      totals.held + ' held, ' + totals.invalid + ' invalid.';
+
+    accounting.textContent = 'Every source row has exactly one disposition: ' + totals.rows + ' of ' +
+      result.check.totalRows + ' accounted for. Amounts are exact minor units. ' +
+      'Unresolved rows keep their own amounts below and are never treated as zero. ' +
+      'Matched pair value: ' + money(result.check.pairAmountMinor) + '.';
+
+    if (!result.check.rowsAccounted) {
+      accounting.textContent += ' The row counts do not reconcile; treat this result as unusable.';
+    }
+
+    SOURCES.forEach(function (name) {
+      groups.appendChild(sourceTotalsTable(name));
+    });
+
+    groups.appendChild(pairsTable());
+    groups.appendChild(rowTable('In review', result.rows.filter(function (row) { return row.disposition === 'review'; })));
+    groups.appendChild(rowTable('Unmatched', result.rows.filter(function (row) { return row.disposition === 'unmatched'; })));
+    groups.appendChild(rowTable('Held', result.rows.filter(function (row) { return row.disposition === 'held'; })));
+    groups.appendChild(rowTable('Invalid', result.rows.filter(function (row) { return row.disposition === 'invalid'; })));
+
+    var skipped = [];
+    SOURCES.forEach(function (name) {
+      (result.sources[name].skippedBlankRows || []).forEach(function (line) {
+        skipped.push(SOURCE_LABEL[name] + ' line ' + line);
+      });
+    });
+    if (skipped.length > 0) {
+      groups.appendChild(el('p', { className: 'hint', text: 'Blank lines skipped: ' + skipped.join(', ') + '.' }));
+    }
+
+    empty.textContent = '';
+    empty.className = 'status';
+    body.hidden = false;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Export
+   * ------------------------------------------------------------------ */
+
+  function exportWorkpaper() {
+    if (!state.result) {
+      return;
+    }
+    var csv = engine.buildWorkpaperCsv(state.result, { bom: true });
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = 'workpaper.csv';
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, 2000);
+    $('export-note').textContent = 'Exported ' + state.result.rows.length +
+      ' rows to workpaper.csv. The file was built in this page; nothing was sent anywhere.';
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Wiring
+   * ------------------------------------------------------------------ */
+
+  function init() {
+    state = createState();
+
+    var currencyList = $('currency-list');
+    engine.TWO_DECIMAL_CURRENCIES.forEach(function (code) {
+      currencyList.appendChild(el('option', { value: code }));
+    });
+
+    $('setting-currency').value = DEFAULTS.currency;
+    $('setting-sign').value = DEFAULTS.bankSign;
+    writeFormatsToControls();
+
+    SOURCES.forEach(function (name) {
+      state.files[name] = null;
+      state.parse[name] = null;
+      populateMappingControls(name);
+      renderSourceStatus(name);
+    });
+
+    SOURCES.forEach(function (name) {
+      $('file-' + name).addEventListener('change', function (event) {
+        var file = event.target.files && event.target.files[0];
+        loadFile(name, file || null);
+      });
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-format]'), function (control) {
+      control.addEventListener('change', function () {
+        readFormatsFromControls();
+        SOURCES.forEach(function (name) {
+          reparse(name, true);
+          populateMappingControls(name);
+          writeMappingToControls(name);
+          renderSourceStatus(name);
+        });
+        invalidateResult('Format changed. Select Build the workpaper to rebuild it.');
+        updateRunState();
+      });
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-field]'), function (control) {
+      control.addEventListener('change', function () {
+        readMappingFromControls(control.getAttribute('data-source'));
+        invalidateResult('Column mapping changed. Select Build the workpaper to rebuild it.');
+        updateRunState();
+      });
+    });
+
+    $('setting-currency').addEventListener('input', function (event) {
+      state.settings.currency = event.target.value;
+      invalidateResult('Currency changed. Select Build the workpaper to rebuild it.');
+      updateRunState();
+    });
+
+    $('setting-sign').addEventListener('change', function (event) {
+      state.settings.bankSign = event.target.value;
+      invalidateResult('Bank sign convention changed. Select Build the workpaper to rebuild it.');
+      updateRunState();
+    });
+
+    $('example-button').addEventListener('click', loadExample);
+    $('reset-button').addEventListener('click', resetAll);
+    $('run-button').addEventListener('click', run);
+    $('export-button').addEventListener('click', exportWorkpaper);
+
+    var version = $('build-version');
+    if (version) {
+      version.textContent = 'Engine version ' + engine.VERSION + '.';
+    }
+
+    updateRunState();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
