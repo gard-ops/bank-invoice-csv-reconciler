@@ -1,0 +1,6 @@
+date,description,reference,amount,currency
+2026-11-03,Customer transfer,INV-1001,500.00,USD
+2026-11-05,Customer transfer,INV-1002,240.00,USD
+2026-11-12,Customer transfer (resent),INV-1002,240.00,USD
+2026-11-14,Customer transfer,INV-1003,180.00,USD
+2026-11-20,Customer transfer,INV-1005,75.00,USD

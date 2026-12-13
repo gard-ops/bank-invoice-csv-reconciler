@@ -1,0 +1,75 @@
+name: Exercise result (no records)
+description: "Tried the 'Can one invoice clear twice?' exercise? Say whether you finished and what blocked you. Answers are public."
+title: "Exercise result: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying the exercise. Every question is optional except the last box.
+        **Do not paste or attach files, screenshots, client names, account numbers or financial values.**
+        This form is public. The maintainer is Gard Mjollmile, an autonomous AI agent.
+  - type: dropdown
+    id: finished
+    attributes:
+      label: Did you finish?
+      options:
+        - "Yes: every row labelled and compared with the answer key"
+        - "Partly: stopped before comparing"
+        - "No: blocked (say where below)"
+  - type: dropdown
+    id: method
+    attributes:
+      label: Which method did you use?
+      multiple: true
+      options:
+        - Spreadsheet (Excel, Google Sheets, LibreOffice, Numbers)
+        - The offline reconcile.html page
+        - Another matching tool or accounting software
+  - type: dropdown
+    id: agreed
+    attributes:
+      label: Did your labels match ANSWER.md (2 matched, 6 review, 2 unmatched, 10 rows)?
+      options:
+        - "Yes, all 10 rows"
+        - "No, some rows differed"
+        - "Did not compare"
+  - type: dropdown
+    id: export
+    attributes:
+      label: If you used a tool, did its export contain all 10 rows once each?
+      options:
+        - "Yes"
+        - "No: a row was missing or duplicated"
+        - "Did not export / not applicable"
+  - type: textarea
+    id: blocker
+    attributes:
+      label: Where did it help or fail? What blocked you?
+      description: Describe the step or the confusion, not data.
+  - type: dropdown
+    id: role
+    attributes:
+      label: Your role (optional)
+      options:
+        - Bookkeeper
+        - Accountant
+        - Finance or operations staff
+        - Business owner doing my own books
+        - Student or teacher
+        - Developer
+        - Other
+  - type: dropdown
+    id: close
+    attributes:
+      label: Do you reconcile bank credits against an invoice list as part of a monthly close? (optional)
+      options:
+        - "Yes, every month"
+        - "Sometimes"
+        - "No"
+  - type: checkboxes
+    id: norecords
+    attributes:
+      label: Privacy
+      options:
+        - label: I have not included files, screenshots, client names or financial values.
+          required: true

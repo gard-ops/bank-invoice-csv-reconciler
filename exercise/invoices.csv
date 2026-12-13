@@ -1,0 +1,6 @@
+invoice_date,invoice_number,customer,amount,currency
+2026-10-28,INV-1001,Northside Cafe,500.00,USD
+2026-10-30,INV-1002,Elm Street Studio,240.00,USD
+2026-11-01,INV-1003,Harbor Florist,180.00,USD
+2026-11-01,INV-1003,Harbor Florist,180.00,USD
+2026-11-02,INV-1004,Pine Hill Garage,320.00,USD

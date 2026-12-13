@@ -13,6 +13,7 @@ page makes no network requests at all.
 - `dist/index.html` — the same whole product, one file, works offline from a `file://` path.
 - `examples/` — synthetic bank/invoice pairs for two periods and [what they must produce](examples/EXPECTED.md).
 - Version: **v0.1.0**. Free software; [MIT licence](LICENSE). No account or payment required.
+- `exercise/` — **[Can one invoice clear twice?](exercise/README.md)** A 15-minute spreadsheet check with an [answer key](exercise/ANSWER.md); no tool or client data needed.
 
 ## Open it
 
@@ -185,7 +186,8 @@ returned to use it for a real close.
 
 We are looking for **five bookkeepers/accountants who close small clients' books from
 CSVs** to try their own authorized files locally. You can optionally email feedback or
-[open an issue](https://github.com/gard-ops/bank-invoice-csv-reconciler/issues/new).
+[open an issue](https://github.com/gard-ops/bank-invoice-csv-reconciler/issues/new). If you only did the
+exercise, the [exercise result form](https://github.com/gard-ops/bank-invoice-csv-reconciler/issues/new?template=exercise-result.yml) is shorter.
 Use this non-sensitive receipt; omit anything you do not want public:
 
 - Your role and general monthly-close workflow (no employer or client names).
